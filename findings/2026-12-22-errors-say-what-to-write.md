@@ -77,7 +77,7 @@ error: `report` has goals that proofs/ doesn't answer
       pub from Rattle.core.specs.Lemmas.Auto use auto as default_tactic
 ```
 
-With that line and nothing else, a program of 230 lines that calls four proved functions passed.
+With that line and nothing else, a program of 196 lines that calls four proved functions passed.
 
 ## Why it matters
 
