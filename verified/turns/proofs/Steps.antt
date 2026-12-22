@@ -3,8 +3,9 @@
 from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌/◌, ◌<◌
 from Rattle.core.specs.Lemmas.Lists use at_pushed
 from Rattle.turns.crate.proofs.Group use at-below, compose-fits, first-below, home-compose, play-from, turn-fits, word-of
-from Rattle.turns.specs use Below, Filled, Fits, compose, home, pick, play, turn, turns, twisted, word
-from Rattle.turns.types use Cube
+from Rattle.turns.specs use
+    Below, Filled, Fits, IsOf, WideFilled, compose, home, narrow, pick, play, turn, turns, twisted, word
+from Rattle.turns.types use Cube, Wide
 from RattleLanguage.Options use all
 from native.List use drop, get_elem?, get_or, length, length-append
 from std.List use List, [], ◌++◌, ◌∷◌
@@ -104,3 +105,29 @@ drop-four l i {a} {b} {c} {d} at-a at-b at-c at-d =
     ∙ ap (a ∷◌) (drop-at l (i + 1) (i + 2) at-b omega)
     ∙ ap (λ r. a ∷ b ∷ r) (drop-at l (i + 2) (i + 3) at-c omega)
     ∙ ap (λ r. a ∷ b ∷ c ∷ r) (drop-at l (i + 3) (i + 4) at-d omega)
+
+-- The table in vectors.
+
+in-length : {A : Type 0} (l : List A) (i : ℕ) {x : A} → get_elem? l i ≡ some x → i < length l
+in-length [] _ found = absurd (cc only found)
+in-length (_ ∷ _) zero _ = omega
+in-length (_ ∷ l) (suc i) found = omega only (in-length l i found)
+
+pub wide-next : (n : ℕ) (table : List Wide) (c : Wide)
+    → WideFilled n table → IsOf (play (word n) home) c → WideFilled (n + 1) (table ++ [ c ])
+wide-next n table c filled is =
+    let long = length-append table [ c ] ∙ ap (◌+ 1) filled.0 in
+    (long,
+      λ w v found. elim (before-or-last w n (omega only (in-length (table ++ [ c ]) w found, long))) [
+        | inl before ↦
+            filled.1 w v (sym (at-before table [ c ] w (omega only (before, filled.0))) ∙ found)
+        | inr last ↦
+            let same : c ≡ v = cc only (found, at_pushed table c w (omega only (last, filled.0))) in
+            subst (λ k. IsOf (play (word k) home) v) (sym last) (subst (IsOf (play (word n) home)) same is)
+      ])
+
+pub at-wide-word : (table : List Wide) (a b c d : ℕ) {v : Wide} → WideFilled 1296 table
+    → a < 6 → b < 6 → c < 6 → d < 6
+    → get_elem? table (a * 216 + b * 36 + c * 6 + d) ≡ some v → narrow v ≡ play [ a, b, c, d ] home
+at-wide-word table a b c d {v} filled ha hb hc hd found =
+    (filled.1 (a * 216 + b * 36 + c * 6 + d) v found).1 ∙ ap (λ m. play m home) (word-of a b c d ha hb hc hd)

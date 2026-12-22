@@ -1,0 +1,66 @@
+# Twelve copies of turns/src/lib.rt, each built with proofs. The lines with > are what was edited in the copy.
+planted-added >         flip: turned(2, b.edge, a.flip, b.flip),
+planted-greater >     sum.simd_max(sum - u8x16::splat(m))
+planted-load >         twist: u8x16::load_or(&c.corner, still),
+planted-modulus >         twist: turned(2, b.corner, b.twist, a.twist),
+planted-narrow >         flip: *w.edge.to_array().first_chunk::<12>().unwrap(),
+planted-ok-harmless >     while 4 <= moves.len() - i {
+planted-order >         edge: b.edge.swizzle_dyn(a.edge),
+planted-skip >     while i + 1 < moves.len() {
+planted-table >         wide.push(widen(&words[0]));
+planted-turn >     [widen(&t[0]), widen(&t[1]), widen(&t[2]), widen(&t[3]), widen(&t[5]), widen(&t[5])]
+planted-weight >         now = compose_wide(now, words[a * 216 + b * 6 + c * 36 + d]);
+rc=1 16 s
+planted-added refused: 2
+planted-greater refused: 1
+planted-load refused: 2
+planted-modulus refused: 3
+planted-narrow refused: 1
+planted-ok-harmless ACCEPTED
+planted-ok-same ACCEPTED
+planted-order refused: 2
+planted-skip refused: 1
+planted-table refused: 2
+planted-turn refused: 1
+planted-weight refused: 1
+error: `narrow` has goals that its tactic doesn't prove
+   --> verified/planted-narrow/src/lib.rt:239:1
+    goal returns, line 247 : ⟦result ≡ specs.narrow w⟧ where w = args.w, result = { corner = unwrap.result.now; twist = unwrap-2.result.now; edge = unwrap-3.result.now; flip = unwrap-4.result.now; }
+    if a goal is false, fix the code, its contract or an invariant
+    otherwise answer each goal in proofs/, like this:
+error: list a lemma about the terms that it did not look into; list the hypothesis that the call needs, or take `only` out — under `only` the hypotheses are just those that the goal binds
+   --> verified/planted-table/proofs/Lib.antt:278:7
+      so these may not break the goal: the goal fails, where it asks for `known.element-value.value.corner ≡ specs.pick (specs.turn (w % 6)).corner (specs.compose (specs.compose (specs.compose specs.home (specs.turn (w / 216))) (specs.turn (w / 36 % 6))) (specs.turn (w / 6 % 6))).corner`
+error: list a lemma about the terms that it did not look into; list the hypothesis that the call needs, or take `only` out — under `only` the hypotheses are just those that the goal binds
+   --> verified/planted-table/proofs/Lib.antt:286:7
+      so these may not break the goal: the goal fails, where it asks for `known.element-value.value.corner ≡ specs.pick (specs.turn (w % 6)).corner (specs.compose (specs.compose (specs.compose specs.home (specs.turn (w / 216))) (specs.turn (w / 36 % 6))) (specs.turn (w / 6 % 6))).corner`
+error: computed as far as they go, the two types first differ where one has `known.args.b.flip` (expected) and the other has `known.args.a.flip` (found)
+   --> verified/planted-added/proofs/Lib.antt:218:66
+error: computed as far as they go, the two types first differ where one has `known.args.b.flip` (expected) and the other has `known.args.a.flip` (found)
+   --> verified/planted-added/proofs/Lib.antt:226:66
+error: as printed, the two types first differ where one has `known.args.b.edge` (expected), right after `map {B = ℕ} (λ index. get_or`, and the other has `known.args.a.edge` (found)
+   --> verified/planted-order/proofs/Lib.antt:218:44
+error: as printed, the two types first differ where one has `known.args.b.edge` (expected), right after `map {B = ℕ} (λ index. get_or`, and the other has `known.args.a.edge` (found)
+   --> verified/planted-order/proofs/Lib.antt:226:44
+error: under `only` the hypotheses are just those that the goal binds: `omega`: the goal does not follow from what it read. All of that holds, and the goal fails, at `length known.args.moves.now` = 1, `known.loop-i.i` = 0, `known.len-2.result` = 1. It read 2 hypotheses about numbers. A fact that it 
+   --> verified/planted-skip/proofs/Lib.antt:349:53
+error: computed as far as they go, the two types differ only where one has `3` (expected) and the other has `2` (found)
+   --> verified/planted-modulus/proofs/Lib.antt:217:68
+error: computed as far as they go, the two types differ only where one has `3` (expected) and the other has `2` (found)
+   --> verified/planted-modulus/proofs/Lib.antt:225:68
+error: `compose_wide` has goals that its tactic doesn't prove
+   --> verified/planted-modulus/src/lib.rt:208:1
+    goal turned-requires-clause-added, line 216 : ⟦specs.Below m added⟧ where m = 2, added = args.b.twist
+    goal turned-requires-clause-state, line 216 : ⟦specs.Below m state⟧ where m = 2, state = args.a.twist
+    if a goal is false, fix the code, its contract or an invariant
+    otherwise answer each goal in proofs/, like this:
+error: computed as far as they go, the two types differ only where one has `36 + known.c.result * 6 + known.d.result` (expected) and the other has `6 + known.c.result * 36 + known.d.result` (found)
+   --> verified/planted-weight/proofs/Lib.antt:305:87
+error: expected type `get_elem? known.turns-t.result 4 ≡ Some (?1 this_target known)`, but this has type `IsItem {𝓁} Cube-Value known.turns-t.result 5 known.element-t-5.value`
+   --> verified/planted-turn/proofs/Lib.antt:254:79
+error: record `Rattle.turns.crate.needs.turned-known-2` has no field `simd_min` (did you mean `simd_max`?)
+   --> verified/planted-greater/proofs/Lib.antt:207:10
+error: computed as a goal is, one side reads `(i : ℕ) → i < 16 → get_elem? known.load_or-2.result i ≡ cond (ltb i (length known.args.c.now.corner)) (get_elem? known.args.c.now.corner i) (get_elem? known.splat-still.result i)`
+   --> verified/planted-load/proofs/Lib.antt:233:35
+error: computed as a goal is, one side reads `(i : ℕ) → i < 16 → get_elem? known.load_or-2.result i ≡ cond (ltb i (length known.args.c.now.corner)) (get_elem? known.args.c.now.corner i) (get_elem? known.splat-still.result i)`
+   --> verified/planted-load/proofs/Lib.antt:241:35

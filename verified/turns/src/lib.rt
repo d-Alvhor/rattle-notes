@@ -3,6 +3,8 @@
 
 #![targets("x86_64-linux")]
 
+use std::simd::prelude::*;
+
 /// Which corner and edge is at each place, and how far it is turned there.
 #[derive(Clone, Copy)]
 pub struct Cube {
@@ -177,4 +179,132 @@ pub fn play_by_words(words: &[Cube], moves: &[u8]) -> Cube
         i += 1;
     }
     now
+}
+
+/// A cube in vectors. The lanes past its last piece hold pieces that no turn moves.
+#[derive(Clone, Copy)]
+pub struct Wide {
+    pub corner: u8x16,
+    pub twist: u8x16,
+    pub edge: u8x16,
+    pub flip: u8x16,
+}
+
+#[total]
+#[inline(always)]
+fn turned(m: u8, places: u8x16, added: u8x16, state: u8x16) -> u8x16
+    requires m { (m ≡ 2) ⊎ (m ≡ 3) }
+    requires added { specs.Below m added }
+    requires state { specs.Below m state }
+    ensures { result ≡ specs.twisted m places added state }
+{
+    let sum = state.swizzle_dyn(places) + added;
+    sum.simd_min(sum - u8x16::splat(m))
+}
+
+/// As `compose`, on all pieces at once.
+#[total]
+#[inline(always)]
+fn compose_wide(a: Wide, b: Wide) -> Wide
+    requires a { specs.IsWide a }
+    requires b { specs.IsWide b }
+    ensures wide { specs.IsWide result }
+    ensures narrow { specs.narrow result ≡ specs.compose (specs.narrow a) (specs.narrow b) }
+{
+    Wide {
+        corner: a.corner.swizzle_dyn(b.corner),
+        twist: turned(3, b.corner, b.twist, a.twist),
+        edge: a.edge.swizzle_dyn(b.edge),
+        flip: turned(2, b.edge, b.flip, a.flip),
+    }
+}
+
+#[total]
+fn widen(c: &Cube) -> Wide
+    requires { specs.Fits c.now }
+    ensures wide { specs.IsWide result }
+    ensures narrow { specs.narrow result ≡ c.now }
+{
+    let same = u8x16::from_array([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]);
+    let still = u8x16::splat(0);
+    Wide {
+        corner: u8x16::load_or(&c.corner, same),
+        twist: u8x16::load_or(&c.twist, still),
+        edge: u8x16::load_or(&c.edge, same),
+        flip: u8x16::load_or(&c.flip, still),
+    }
+}
+
+#[total]
+fn narrow(w: Wide) -> Cube
+    ensures { result ≡ specs.narrow w }
+{
+    Cube {
+        corner: *w.corner.to_array().first_chunk::<8>().unwrap(),
+        twist: *w.twist.to_array().first_chunk::<8>().unwrap(),
+        edge: *w.edge.to_array().first_chunk::<12>().unwrap(),
+        flip: *w.flip.to_array().first_chunk::<12>().unwrap(),
+    }
+}
+
+#[total]
+fn wide_turns() -> [Wide; 6]
+    ensures { specs.AreTurns result }
+{
+    let t = turns();
+    [widen(&t[0]), widen(&t[1]), widen(&t[2]), widen(&t[3]), widen(&t[4]), widen(&t[5])]
+}
+
+/// As `play`, with vectors.
+#[total]
+pub fn play_wide(moves: &[u8]) -> Cube
+    requires { specs.Below 6 moves.now }
+    ensures { result ≡ specs.play moves.now specs.home }
+{
+    let turns = wide_turns();
+    let mut now = widen(&home());
+    for &m in moves {
+        now = compose_wide(now, turns[m as usize]);
+    }
+    narrow(now)
+}
+
+/// The table that `words` gives, in vectors.
+#[total]
+pub fn wide_words() -> Vec<Wide>
+    ensures { specs.WideFilled 1296 result }
+{
+    let words = words();
+    let mut wide = Vec::new();
+    let mut w = 0usize;
+    while w < 1296 {
+        wide.push(widen(&words[w]));
+        w += 1;
+    }
+    wide
+}
+
+/// As `play_by_words`, with vectors.
+#[total]
+pub fn play_wide_by_words(words: &[Wide], moves: &[u8]) -> Cube
+    requires words { specs.WideFilled 1296 words.now }
+    requires moves { specs.Below 6 moves.now }
+    ensures { result ≡ specs.play moves.now specs.home }
+{
+    let turns = wide_turns();
+    let mut now = widen(&home());
+    let mut i = 0usize;
+    while moves.len() - i >= 4 {
+        let a = moves[i] as usize;
+        let b = moves[i + 1] as usize;
+        let c = moves[i + 2] as usize;
+        let d = moves[i + 3] as usize;
+        now = compose_wide(now, words[a * 216 + b * 36 + c * 6 + d]);
+        i += 4;
+    }
+    while i < moves.len() {
+        now = compose_wide(now, turns[moves[i] as usize]);
+        i += 1;
+    }
+    narrow(now)
 }

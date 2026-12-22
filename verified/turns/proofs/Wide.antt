@@ -1,0 +1,223 @@
+-- Turning with vectors: one step on 16 lanes does what the lists say, and the lanes past the last piece can go.
+
+from Prim.Native.Nat use min, suc, zero, ℕ, ◌%◌, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
+from Rattle.core.specs.Numbers.Simd use Gathers, u8
+from Rattle.turns.crate.proofs.Group use compose-fits, first-below, good-turn, join-below, same-cube
+from Rattle.turns.specs use AreTurns, Below, Fits, Good, IsOf, IsWide, compose, narrow, pick, turn, twisted
+from Rattle.turns.types use Cube, Wide
+from native.Bool use ltb
+from native.List use
+    ext_get_or, get_elem?, get_elem?-eq-get_or, get_or, get_or-take, length, length-replicate, length-take_of_le, replicate, take
+from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.List use List, [], map, zip_with, ◌∷◌
+from std.Logic use inl, inr, ◌⊎◌
+from std.Option use some
+from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
+
+-- One step, on lanes.
+
+pub picked : (places s : List ℕ) → map (λ index. get_or s index 0) places ≡ pick places s
+picked [] _ = refl
+picked (p ∷ places) s = ap (get_or s p 0 ∷◌) (picked places s)
+
+-- Taking `m` away wraps round to a large number unless there was as much, so the lesser one is the rest.
+abbrev Lesser : ℕ → Type 0
+Lesser m = (x t : ℕ) → x < m → t < m → u8.min (u8.add x t) (u8.sub (u8.add x t) m) ≡ (x + t) % m
+
+lesser-2 : Lesser 2
+lesser-2 x t hx ht = omega
+
+lesser-3 : Lesser 3
+lesser-3 x t hx ht = omega
+
+lesser : (m : ℕ) → (m ≡ 2) ⊎ (m ≡ 3) → Lesser m
+lesser m (inl two) = subst Lesser (sym two) lesser-2
+lesser m (inr three) = subst Lesser (sym three) lesser-3
+
+get-below : (n : ℕ) (xs : List ℕ) (i : ℕ) → 0 < n → Below n xs → get_or xs i 0 < n
+get-below _ [] _ pos _ = pos
+get-below n (x ∷ xs) zero _ h = (first-below n x xs h).0
+get-below n (x ∷ xs) (suc i) pos h = get-below n xs i pos (first-below n x xs h).1
+
+turned-lanes : (n m : ℕ) → Lesser m → 0 < m → (places added s : List ℕ)
+    → length places ≡ n → length added ≡ n → Below m added → Below m s
+    → zip_with u8.min
+        (zip_with u8.add (map (λ index. get_or s index 0) places) added)
+        (zip_with u8.sub (zip_with u8.add (map (λ index. get_or s index 0) places) added) (replicate n m))
+      ≡ twisted m places added s
+unfolding zip_with replicate
+turned-lanes _ _ _ _ [] _ _ _ _ _ _ = refl
+turned-lanes _ _ _ _ (_ ∷ _) [] _ long also _ _ = absurd (omega only (long, also))
+turned-lanes zero _ _ _ (_ ∷ _) (_ ∷ _) _ long _ _ _ = absurd (omega only long)
+turned-lanes (suc n) m is pos (p ∷ places) (t ∷ added) s long also h hs =
+    let both = first-below m t added h in
+    λ i.
+      is (get_or s p 0) t (get-below m s p pos hs) both.0 i
+      ∷ turned-lanes n m is pos places added s (omega only long) (omega only also) both.1 hs i
+
+pub turned-is : (m : ℕ) → (m ≡ 2) ⊎ (m ≡ 3) → (places added s : List ℕ)
+    → length places ≡ 16 → length added ≡ 16 → Below m added → Below m s
+    → zip_with u8.min
+        (zip_with u8.add (map (λ index. get_or s index 0) places) added)
+        (zip_with u8.sub (zip_with u8.add (map (λ index. get_or s index 0) places) added) (replicate 16 m))
+      ≡ twisted m places added s
+turned-is m which = turned-lanes 16 m (lesser m which) (positive which) where
+  positive : (m ≡ 2) ⊎ (m ≡ 3) → 0 < m
+  positive (inl two) = omega only two
+  positive (inr three) = omega only three
+
+-- The first `n` lanes.
+
+take-pick : (n : ℕ) (places s : List ℕ) → take n (pick places s) ≡ pick (take n places) s
+take-pick zero _ _ = refl
+take-pick (suc _) [] _ = refl
+take-pick (suc n) (p ∷ places) s = ap (get_or s p 0 ∷◌) (take-pick n places s)
+
+take-twisted : (n m : ℕ) (places added s : List ℕ)
+    → take n (twisted m places added s) ≡ twisted m (take n places) (take n added) s
+take-twisted zero _ _ _ _ = refl
+take-twisted (suc _) _ [] _ _ = refl
+take-twisted (suc _) _ (_ ∷ _) [] _ = refl
+take-twisted (suc n) m (p ∷ places) (t ∷ added) s =
+    ap ((get_or s p 0 + t) % m ∷◌) (take-twisted n m places added s)
+
+pick-take : (n : ℕ) (places s : List ℕ) → Below n places → pick places s ≡ pick places (take n s)
+pick-take _ [] _ _ = refl
+pick-take n (p ∷ places) s h =
+    let both = first-below n p places h in
+    λ i. sym (get_or-take n s p 0 both.0) i ∷ pick-take n places s both.1 i
+
+twisted-take : (n m : ℕ) (places added s : List ℕ)
+    → Below n places → twisted m places added s ≡ twisted m places added (take n s)
+twisted-take _ _ [] _ _ _ = refl
+twisted-take _ _ (_ ∷ _) [] _ _ = refl
+twisted-take n m (p ∷ places) (t ∷ added) s h =
+    let both = first-below n p places h in
+    λ i. (sym (get_or-take n s p 0 both.0) i + t) % m ∷ twisted-take n m places added s both.1 i
+
+pub narrow-compose : (a b r : Wide) → IsWide b
+    → r.corner ≡ pick b.corner a.corner → r.twist ≡ twisted 3 b.corner b.twist a.twist
+    → r.edge ≡ pick b.edge a.edge → r.flip ≡ twisted 2 b.edge b.flip a.flip
+    → narrow r ≡ compose (narrow a) (narrow b)
+narrow-compose a b r wide corner twist edge flip =
+    let fits = wide.1 in
+    same-cube
+      (ap (take 8) corner ∙ take-pick 8 b.corner a.corner ∙ pick-take 8 (take 8 b.corner) a.corner fits.0.1.1.0)
+      (ap (take 8) twist
+        ∙ take-twisted 8 3 b.corner b.twist a.twist
+        ∙ twisted-take 8 3 (take 8 b.corner) (take 8 b.twist) a.twist fits.0.1.1.0)
+      (ap (take 12) edge ∙ take-pick 12 b.edge a.edge ∙ pick-take 12 (take 12 b.edge) a.edge fits.1.1.1.0)
+      (ap (take 12) flip
+        ∙ take-twisted 12 2 b.edge b.flip a.flip
+        ∙ twisted-take 12 2 (take 12 b.edge) (take 12 b.flip) a.flip fits.1.1.1.0)
+
+good-by : (n m : ℕ) {p q t u : List ℕ} → p ≡ q → t ≡ u → Good n m q u → Good n m p t
+good-by n m {p} {q} {t} {u} places turned good =
+    subst (λ l. Good n m l t) (sym places) (subst (Good n m q) (sym turned) good)
+
+pub wide-compose : (a b r : Wide) → IsWide a → IsWide b
+    → r.corner ≡ pick b.corner a.corner → r.twist ≡ twisted 3 b.corner b.twist a.twist
+    → r.edge ≡ pick b.edge a.edge → r.flip ≡ twisted 2 b.edge b.flip a.flip
+    → IsWide r
+wide-compose a b r wa wb corner twist edge flip =
+    ((good-by 16 3 corner twist
+          (good-turn 16 3 a.corner a.twist b.corner b.twist omega omega wa.0.0 wb.0.0),
+        good-by 16 2 edge flip (good-turn 16 2 a.edge a.flip b.edge b.flip omega omega wa.0.1 wb.0.1)),
+      subst Fits (sym (narrow-compose a b r wb corner twist edge flip))
+        (compose-fits (narrow a) (narrow b) wa.1 wb.1))
+
+-- From a cube to lanes: the rest comes from `other`.
+
+below-by : (k : ℕ) (xs : List ℕ) → ((i : ℕ) → i < length xs → get_or xs i 0 < k) → Below k xs
+below-by _ [] _ = refl
+below-by k (x ∷ xs) h = join-below k x xs (h zero (omega only)) (below-by k xs λ i less. h (suc i) (omega only less))
+
+at-lane : (n : ℕ) (xs source other : List ℕ) → length xs ≡ 16 → length source ≡ n → n ≤ 16 → length other ≡ 16
+    → Gathers 16 xs source (λ _. true) (λ i. i) other
+    → (i : ℕ) → i < 16 → get_or xs i 0 ≡ cond (ltb i n) (get_or source i 0) (get_or other i 0)
+at-lane n xs source other long is fits also from i less = go (ltb i n) refl where
+  here : some (get_or xs i 0) ≡ cond (ltb i (length source)) (get_elem? source i) (get_elem? other i)
+  here = sym (get_elem?-eq-get_or xs 0 (omega only (less, long))) ∙ from i less
+  go : (b : Bool) → ltb i n ≡ b → get_or xs i 0 ≡ cond b (get_or source i 0) (get_or other i 0)
+  go true short = grind only (here, short, is, get_elem?-eq-get_or source 0 {n = i} (grind only (short, is)))
+  go false long-off = grind only (here, long-off, is, get_elem?-eq-get_or other 0 {n = i} (omega only (less, also)))
+
+pub first-lanes : (n : ℕ) (xs source other : List ℕ) → length xs ≡ 16 → length source ≡ n → n ≤ 16
+    → length other ≡ 16 → Gathers 16 xs source (λ _. true) (λ i. i) other → take n xs ≡ source
+first-lanes n xs source other long is fits also from =
+    ext_get_or 0 (take n xs) source (length-take_of_le n xs (omega only (long, fits)) ∙ sym is) λ i less.
+      let small : i < n = omega only (less, length-take_of_le n xs (omega only (long, fits))) in
+      get_or-take n xs i 0 small
+      ∙ at-lane n xs source other long is fits also from i (omega only (small, fits))
+      ∙ ap (λ b. cond b (get_or source i 0) (get_or other i 0)) {x = ltb i n} {y = true} (grind only small)
+
+pub lanes-below : (k n : ℕ) (xs source other : List ℕ) → 0 < k → length xs ≡ 16 → length source ≡ n → n ≤ 16
+    → length other ≡ 16 → Gathers 16 xs source (λ _. true) (λ i. i) other
+    → Below k source → Below k other → Below k xs
+lanes-below k n xs source other pos long is fits also from hs ho =
+    below-by k xs λ i less.
+      subst (λ x. x < k) (sym (at-lane n xs source other long is fits also from i (omega only (less, long))))
+        (either (ltb i n) (get-below k source i pos hs) (get-below k other i pos ho))
+  where
+    either : (b : Bool) {x y : ℕ} → x < k → y < k → cond b x y < k
+    either true h _ = h
+    either false _ h = h
+
+zeros-below : (k n : ℕ) → 0 < k → Below k (replicate n 0)
+unfolding replicate
+zeros-below _ zero _ = refl
+zeros-below k (suc n) pos = join-below k 0 (replicate n 0) pos (zeros-below k n pos)
+
+-- A bound on the places grows.
+pub below-more : (n k : ℕ) (xs : List ℕ) → n ≤ k → Below n xs → Below k xs
+below-more _ _ [] _ _ = refl
+below-more n k (x ∷ xs) more h =
+    let both = first-below n x xs h in
+    join-below k x xs (omega only (both.0, more)) (below-more n k xs more both.1)
+
+pub widened : (c : Cube) (w : Wide) (same still : List ℕ) → Fits c
+    → same ≡ [ 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15 ] → still ≡ replicate 16 0
+    → length w.corner ≡ 16 → length w.twist ≡ 16 → length w.edge ≡ 16 → length w.flip ≡ 16
+    → Gathers 16 w.corner c.corner (λ _. true) (λ i. i) same → Gathers 16 w.twist c.twist (λ _. true) (λ i. i) still
+    → Gathers 16 w.edge c.edge (λ _. true) (λ i. i) same → Gathers 16 w.flip c.flip (λ _. true) (λ i. i) still
+    → IsOf c w
+widened c w same still fits same-is still-is lc lt le lf corner twist edge flip =
+    let as-many : length same ≡ 16 = ap length same-is in
+    let as-long : length still ≡ 16 = ap length still-is ∙ length-replicate 16 0 in
+    let kept : Below 16 same = subst (Below 16) (sym same-is) refl in
+    let still-3 : Below 3 still = subst (Below 3) (sym still-is) (zeros-below 3 16 omega) in
+    let still-2 : Below 2 still = subst (Below 2) (sym still-is) (zeros-below 2 16 omega) in
+    let c-fits = fits.0 in
+    let e-fits = fits.1 in
+    let is : narrow w ≡ c =
+      same-cube
+        (first-lanes 8 w.corner c.corner same lc c-fits.0 omega as-many corner)
+        (first-lanes 8 w.twist c.twist still lt c-fits.1.0 omega as-long twist)
+        (first-lanes 12 w.edge c.edge same le e-fits.0 omega as-many edge)
+        (first-lanes 12 w.flip c.flip still lf e-fits.1.0 omega as-long flip) in
+    ((((lc,
+            (lt,
+              (lanes-below 16 8 w.corner c.corner same omega lc c-fits.0 omega as-many corner
+                  (below-more 8 16 c.corner omega c-fits.1.1.0) kept,
+                lanes-below 3 8 w.twist c.twist still omega lt c-fits.1.0 omega as-long twist c-fits.1.1.1 still-3))),
+          (le,
+            (lf,
+              (lanes-below 16 12 w.edge c.edge same omega le e-fits.0 omega as-many edge
+                  (below-more 12 16 c.edge omega e-fits.1.1.0) kept,
+                lanes-below 2 12 w.flip c.flip still omega lf e-fits.1.0 omega as-long flip e-fits.1.1.1 still-2)))),
+        subst Fits (sym is) fits),
+      is)
+
+-- The array of the six turns.
+pub six-turns : (a b c d e f : Wide)
+    → IsOf (turn 0) a → IsOf (turn 1) b → IsOf (turn 2) c → IsOf (turn 3) d → IsOf (turn 4) e → IsOf (turn 5) f
+    → AreTurns [ a, b, c, d, e, f ]
+six-turns a b c d e f ia ib ic id ie if = go where
+  go : AreTurns [ a, b, c, d, e, f ]
+  go zero w found = subst (IsOf (turn 0)) (cc only found) ia
+  go (suc zero) w found = subst (IsOf (turn 1)) (cc only found) ib
+  go (suc (suc zero)) w found = subst (IsOf (turn 2)) (cc only found) ic
+  go (suc (suc (suc zero))) w found = subst (IsOf (turn 3)) (cc only found) id
+  go (suc (suc (suc (suc zero)))) w found = subst (IsOf (turn 4)) (cc only found) ie
+  go (suc (suc (suc (suc (suc zero))))) w found = subst (IsOf (turn 5)) (cc only found) if
+  go (suc (suc (suc (suc (suc (suc _)))))) w found = absurd (cc only found)

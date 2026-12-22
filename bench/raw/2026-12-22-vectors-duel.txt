@@ -1,0 +1,175 @@
+# 10 million turns, 11 runs of each program in turns, on one core. Medians. rustc 1.100.1, Rattle 3237c1496, a Ryzen 7 7800X3D.
+# rustc-safe is race.rs, rustc-unsafe race_unsafe.rs, rustc-vectors race_vectors.rs, rustc-simd race_simd.rs, and rattle-proved //race, all from verified/race.
+rustc 1.100.1 (20ddd0171 2026-11-25)
++ rustc --edition 2024 -C opt-level=3 -C target-cpu=x86-64-v3 -C panic=abort race.rs -o rustc-safe
++ rustc --edition 2024 -C opt-level=3 -C target-cpu=x86-64-v3 -C panic=abort race_unsafe.rs -o rustc-unsafe
++ rustc --edition 2024 -C opt-level=3 -C target-cpu=x86-64-v3 -C panic=abort race_vectors.rs -o rustc-vectors
++ RUSTC_BOOTSTRAP=1
++ rustc --edition 2024 -C opt-level=3 -C target-cpu=x86-64-v3 -C panic=abort race_simd.rs -o rustc-simd
+final cubes that differ: 0 in 132 lines
+program                runs  one by one          range   table  by words        range  (ms, median and range)
+rustc-safe               11       122.8    119.9-137.7    0.05      40.4    39.2-56.7
+rustc-unsafe             11       111.4    109.8-124.9    0.04      33.6    33.3-35.6
+rustc-vectors            11        11.8      11.2-12.1    0.01       3.0      2.9-3.4
+rustc-simd               11       206.7    203.5-212.9    0.07      57.5    56.3-63.2
+rattle-proved bytes      11       178.5    176.6-209.3    0.15      44.9    43.9-52.8
+rattle-proved vectors    11        11.9      11.9-12.7    0.10       3.1      3.1-5.6
+
+# What the range check of a shuffle costs, tried in rustc. arch_four_check is arch_four with these two lines before the shuffles, which use their results:
+#   let corner = _mm_adds_epu8(b.corner, _mm_set1_epi8(0x70));
+#   let edge = _mm_adds_epu8(b.edge, _mm_set1_epi8(0x70));
+# arch_four is race_vectors.rs with the index of the table as a * 216 + b * 36 + c * 6 + d.
+final cubes that differ: 0 in 88 lines
+program                runs  one by one          range   table  by words        range  (ms, median and range)
+rs-arch_four             11        11.3      11.2-11.7    0.01       4.0      4.0-4.8
+rs-arch_four_check       11        11.9      11.8-12.6    0.01       4.9      4.8-5.6
+rt-proved bytes          11       176.7    175.3-181.4    0.16      44.5    44.0-47.8
+rt-proved vectors        11        11.9      11.8-12.5    0.11       3.1      3.0-5.2
+
+# The start of the loop of arch_four::play_by_words, 47 instructions for eight turns. It computes the index of the table in vectors:
+  vpmovzxbd xmm7,DWORD PTR [rdx+rcx*1]
+  vpmaddwd xmm7,xmm7,xmm0
+  vpshufd xmm8,xmm7,0xee
+  vpaddd xmm7,xmm8,xmm7
+  vpshufd xmm8,xmm7,0x55
+  vpaddd xmm7,xmm8,xmm7
+  vmovd  eax,xmm7
+  cmp    eax,0x50f
+  ja     15a11 <arch_four::play_by_words+0x141>
+  vpmovzxbd xmm7,DWORD PTR [rdx+rcx*1+0x4]
+  vpmaddwd xmm7,xmm7,xmm0
+  vpshufd xmm8,xmm7,0xee
+  vpaddd xmm7,xmm8,xmm7
+  vpshufd xmm8,xmm7,0x55
+  vpaddd xmm7,xmm8,xmm7
+  vmovd  r8d,xmm7
+  cmp    r8d,0x50f
+  ja     15a0e <arch_four::play_by_words+0x13e>
+  shl    rax,0x6
+
+# How the index of the table is computed, in rustc. arch_four_index is race_vectors.rs, with ((a * 6 + b) * 6 + c) * 6 + d. Its loop starts:
+rs-arch_four_index: loop of 29 instructions
+  movzx  eax,BYTE PTR [rdx+rcx*1-0x3]
+  movzx  r8d,BYTE PTR [rdx+rcx*1-0x2]
+  movzx  r9d,BYTE PTR [rdx+rcx*1-0x1]
+  movzx  r10d,BYTE PTR [rdx+rcx*1]
+  lea    rax,[rax+rax*2]
+  lea    rax,[r8+rax*2]
+  lea    rax,[rax+rax*2]
+  mov    eax,eax
+  lea    rax,[r9+rax*2]
+  lea    rax,[rax+rax*2]
+  lea    rax,[r10+rax*2]
+  cmp    rax,0x50f
+  ja     15999 <_RNvCs8m3LUB7AIHp_15arch_four_index13play_by_words+0xd9>
+  shl    rax,0x6
+  vmovdqa xmm6,XMMWORD PTR [rsi+rax*1]
+  vmovdqa xmm7,XMMWORD PTR [rsi+rax*1+0x20]
+  vpshufb xmm0,xmm0,xmm6
+  vpshufb xmm1,xmm1,xmm6
+  vpaddb xmm1,xmm1,XMMWORD PTR [rsi+rax*1+0x10]
+  vpaddb xmm6,xmm1,xmm2
+  vpminub xmm1,xmm1,xmm6
+  vpshufb xmm3,xmm3,xmm7
+  vpshufb xmm5,xmm5,xmm7
+final cubes that differ: 0 in 88 lines
+program                runs  one by one          range   table  by words        range  (ms, median and range)
+rs-arch_four             11        11.5      11.2-12.2    0.01       4.0      4.0-5.1
+rs-arch_four_index       11        11.4      11.2-12.3    0.01       3.0      2.9-3.2
+rt-proved bytes          11       178.8    176.3-188.4    0.16      44.8    44.0-46.2
+rt-proved vectors        11        12.1      11.9-12.7    0.11       3.1      3.0-3.4
+
+# The loops for one turn at a time. Each of the first two does two turns per round.
+== rustc-vectors
+rustc-vectors: loop of 35 instructions
+  movzx  eax,BYTE PTR [rsi+rcx*1]
+  cmp    rax,0x6
+  jae    163c5 <race_vectors::play+0x245>
+  movzx  edx,BYTE PTR [rsi+rcx*1+0x1]
+  cmp    rdx,0x5
+  ja     163c2 <race_vectors::play+0x242>
+  shl    eax,0x6
+  vmovdqa xmm6,XMMWORD PTR [rsp+rax*1]
+  vmovdqa xmm7,XMMWORD PTR [rsp+rax*1+0x20]
+  vpshufb xmm5,xmm5,xmm7
+  vpaddb xmm5,xmm5,XMMWORD PTR [rsp+rax*1+0x30]
+  vpaddb xmm8,xmm5,xmm1
+  vpminub xmm5,xmm8,xmm5
+  vpshufb xmm4,xmm4,xmm7
+  vpshufb xmm0,xmm0,xmm6
+  vpaddb xmm0,xmm0,XMMWORD PTR [rsp+rax*1+0x10]
+  vpaddb xmm7,xmm0,xmm2
+  vpminub xmm0,xmm0,xmm7
+  vpshufb xmm3,xmm3,xmm6
+  add    rcx,0x2
+  shl    edx,0x6
+  vmovdqa xmm6,XMMWORD PTR [rsp+rdx*1]
+  vmovdqa xmm7,XMMWORD PTR [rsp+rdx*1+0x20]
+  vpshufb xmm3,xmm3,xmm6
+  vpshufb xmm0,xmm0,xmm6
+  vpaddb xmm0,xmm0,XMMWORD PTR [rsp+rdx*1+0x10]
+  vpaddb xmm6,xmm0,xmm2
+  vpminub xmm0,xmm0,xmm6
+  vpshufb xmm5,xmm5,xmm7
+  vpaddb xmm5,xmm5,XMMWORD PTR [rsp+rdx*1+0x30]
+  vpshufb xmm4,xmm4,xmm7
+  vpaddb xmm6,xmm5,xmm1
+  vpminub xmm5,xmm5,xmm6
+  cmp    rcx,0x989680
+  jne    162f0 <race_vectors::play+0x170>
+== rattle-proved
+rattle-proved: loop of 37 instructions
+  movzx  eax,BYTE PTR [rbx+rcx*1]
+  shl    rax,0x3
+  vmovups xmm0,XMMWORD PTR [rsp+rax*8]
+  vmovups xmm4,XMMWORD PTR [rsp+rax*8+0x20]
+  vmovups xmm5,XMMWORD PTR [rsp+rax*8+0x30]
+  vpaddusb xmm0,xmm0,xmm1
+  vpshufb xmm6,xmm6,xmm0
+  vpshufb xmm0,xmm2,xmm0
+  vpaddb xmm0,xmm0,XMMWORD PTR [rsp+rax*8+0x10]
+  vpsubb xmm2,xmm0,xmm10
+  vpminub xmm7,xmm0,xmm2
+  vpaddusb xmm0,xmm4,xmm1
+  vpshufb xmm8,xmm8,xmm0
+  vpshufb xmm0,xmm3,xmm0
+  vpaddb xmm0,xmm0,xmm5
+  vpsubb xmm2,xmm0,xmm9
+  vpminub xmm5,xmm0,xmm2
+  movzx  eax,BYTE PTR [rbx+rcx*1+0x1]
+  add    rcx,0x2
+  shl    rax,0x3
+  vmovups xmm0,XMMWORD PTR [rsp+rax*8]
+  vmovups xmm3,XMMWORD PTR [rsp+rax*8+0x20]
+  vmovups xmm4,XMMWORD PTR [rsp+rax*8+0x30]
+  vpaddusb xmm0,xmm0,xmm1
+  vpshufb xmm6,xmm6,xmm0
+  vpshufb xmm0,xmm7,xmm0
+  vpaddb xmm0,xmm0,XMMWORD PTR [rsp+rax*8+0x10]
+  vpsubb xmm2,xmm0,xmm10
+  vpminub xmm2,xmm0,xmm2
+  vpaddusb xmm0,xmm3,xmm1
+  vpshufb xmm8,xmm8,xmm0
+  vpshufb xmm0,xmm5,xmm0
+  vpaddb xmm0,xmm0,xmm4
+  vpsubb xmm3,xmm0,xmm9
+  vpminub xmm3,xmm0,xmm3
+  cmp    rcx,rdx
+  jb     79cb <turns::play_wide+0xfb>
+== rustc-simd
+rustc-simd: loop of 489 instructions
+  vpaddb xmm5,xmm6,xmm5
+  inc    rcx
+  vpaddb xmm4,xmm8,xmm4
+  vpaddb xmm6,xmm4,xmm2
+  vpminub xmm8,xmm6,xmm4
+  vpaddb xmm4,xmm5,xmm3
+  vpminub xmm6,xmm4,xmm5
+  cmp    rcx,0x989680
+  je     190f1 <race_simd::play+0xa81>
+  (489 instructions in all)
+
+# bazel build //turns //race in a copy of verified/, from scratch: 195 s
+INFO: Elapsed time: 181.687s, Critical Path: 172.54s
+INFO: 81 processes: 12 internal, 69 linux-sandbox.
+INFO: Build completed successfully, 81 total actions

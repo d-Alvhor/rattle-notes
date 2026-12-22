@@ -34,7 +34,7 @@ first-below n x xs h =
     let both = and-split (ltb x n) (all (λ y. ltb y n) xs) h in
     (is-below n x both.0, both.1)
 
-join-below : (n x : ℕ) (xs : List ℕ) → x < n → Below n xs → Below n (x ∷ xs)
+pub join-below : (n x : ℕ) (xs : List ℕ) → x < n → Below n xs → Below n (x ∷ xs)
 join-below n x xs h hs = and-join (ltb x n) (all (λ y. ltb y n) xs) (below-is n x h) hs
 
 pub at-below : (n : ℕ) (xs : List ℕ) (i : ℕ) {x : ℕ} → Below n xs → get_elem? xs i ≡ some x → x < n
@@ -90,7 +90,7 @@ twisted-below m (p ∷ places) (t ∷ added) s pos =
     join-below m ((get_or s p 0 + t) % m) (twisted m places added s) (omega only pos)
       (twisted-below m places added s pos)
 
-good-turn : (n m : ℕ) (ap at bp bt : List ℕ) → 0 < n → 0 < m
+pub good-turn : (n m : ℕ) (ap at bp bt : List ℕ) → 0 < n → 0 < m
     → Good n m ap at → Good n m bp bt → Good n m (pick bp ap) (twisted m bp bt at)
 good-turn n m ap at bp bt pos more a b =
     (length-pick bp ap ∙ b.0,

@@ -3,23 +3,30 @@ mod proofs ⦃this_target : ThisTarget⦄ where
 
 pub mod Group
 pub mod Steps
+pub mod Wide
 
-from Prim.Native.Nat use ◌%◌, ◌*◌, ◌+◌, ◌/◌, ◌<◌
+from Prim.Native.Nat use ℕ, ◌%◌, ◌*◌, ◌+◌, ◌/◌, ◌<◌
 from Rattle.core.specs.Lemmas.Auto use auto
 from Rattle.core.specs.Lemmas.Unsafe.Elements use take_next, written_next
+from Rattle.core.specs.Numbers.Simd use u8
 from Rattle.turns.crate.needs use
-    pick-loop-i-preserved-goal, pick-returns-goal, play-loop-m-preserved-goal,
-    play_by_words-compose-now-requires-clause-b-goal, play_by_words-loop-i-preserved-goal,
-    play_by_words-loop-moves-preserved-goal, twisted-loop-i-preserved-goal, twisted-returns-goal,
+    compose_wide-returns-clause-narrow-goal, compose_wide-returns-clause-wide-goal,
+    pick-loop-i-preserved-goal, pick-returns-goal, play-loop-m-preserved-goal, play_wide-loop-m-preserved-goal,
+    play_wide_by_words-loop-i-preserved-goal, play_wide_by_words-loop-moves-preserved-goal,
+    play_wide_by_words-returns-goal, play_by_words-compose-now-requires-clause-b-goal, play_by_words-loop-i-preserved-goal,
+    play_by_words-loop-moves-preserved-goal, turned-returns-goal, twisted-loop-i-preserved-goal, twisted-returns-goal,
+    wide_turns-returns-goal, wide_words-loop-w-preserved-goal, wide_words-widen-requires-goal, widen-returns-clause-narrow-goal, widen-returns-clause-wide-goal,
     words-compose-requires-clause-a-goal, words-loop-w-preserved-goal
 from Rattle.turns.crate.proofs.Group use
     at-below, compose-fits, first-below, home-fits, length-pick, length-twisted, play-fits, play-from, turn-fits
 from Rattle.turns.crate.proofs.Steps use
-    at-pick, at-twisted, at-word, drop-at, drop-four, entry-fits, filled-next, four-turns, is-turn
+    at-pick, at-twisted, at-wide-word, at-word, drop-at, drop-four, entry-fits, filled-next, four-turns, is-turn, wide-next
+from Rattle.turns.crate.proofs.Wide use narrow-compose, picked, six-turns, turned-is, wide-compose, widened
 use Rattle.turns.specs as specs
+from Rattle.turns.types use Cube
 from RattleGenerated.Prelude use Some
-from native.List use drop, get_elem?, length, length-set, set, take, take_of_length-le
-from std.List use [], ◌++◌, ◌∷◌
+from native.List use drop, drop_of_length-le, get_elem?, length, length-set, set, take, take_of_length-le
+from std.List use [], zip_with, ◌++◌, ◌∷◌
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
 pub ruleset default_tactic = (auto, at-below)
@@ -189,3 +196,155 @@ play_by_words-loop-i-preserved known =
         ∙ ap (λ l. specs.play l loop.now) (sym parts)
         ∙ loop.invariant.1.0,
         subst specs.Fits (sym now-is) (compose-fits loop.now (specs.turn m) loop.invariant.1.1 (turn-fits m))))
+
+-- With vectors.
+
+pub turned-returns {𝓁} : turned-returns-goal {𝓁}
+turned-returns known =
+    let added = known.args.added in
+    let sum = known.add-sum.ensures.value ∙ ap (λ l. zip_with u8.add l added) known.swizzle_dyn.ensures.value in
+    let less = known.sub.ensures.value ∙ λ i. zip_with u8.sub (sum i) (known.splat.ensures.value i) in
+    known.simd_min.ensures.value
+    ∙ (λ i. zip_with u8.min (sum i) (less i))
+    ∙ turned-is known.args.m known.requires.m known.args.places added known.args.state known.ranges.places-length
+        known.ranges.added-length known.requires.added known.requires.state
+
+pub compose_wide-returns-clause-wide {𝓁} : compose_wide-returns-clause-wide-goal {𝓁}
+compose_wide-returns-clause-wide known =
+    let a = known.args.a in
+    let b = known.args.b in
+    wide-compose a b _ known.requires.a known.requires.b
+      (known.swizzle_dyn.ensures.value ∙ picked b.corner a.corner) known.turned.ensures.value
+      (known.swizzle_dyn-2.ensures.value ∙ picked b.edge a.edge) known.turned-2.ensures.value
+
+pub compose_wide-returns-clause-narrow {𝓁} : compose_wide-returns-clause-narrow-goal {𝓁}
+compose_wide-returns-clause-narrow known =
+    let a = known.args.a in
+    let b = known.args.b in
+    narrow-compose a b _ known.requires.b
+      (known.swizzle_dyn.ensures.value ∙ picked b.corner a.corner) known.turned.ensures.value
+      (known.swizzle_dyn-2.ensures.value ∙ picked b.edge a.edge) known.turned-2.ensures.value
+
+pub widen-returns-clause-wide {𝓁} : widen-returns-clause-wide-goal {𝓁}
+widen-returns-clause-wide known =
+    (widened known.args.c.now _ known.from_array-same.result known.splat-still.result known.requires
+      known.from_array-same.ensures.value known.splat-still.ensures.value
+      known.load_or.range-length known.load_or-2.range-length known.load_or-3.range-length known.load_or-4.range-length
+      known.load_or.ensures.value known.load_or-2.ensures.value known.load_or-3.ensures.value
+      known.load_or-4.ensures.value).0
+
+pub widen-returns-clause-narrow {𝓁} : widen-returns-clause-narrow-goal {𝓁}
+widen-returns-clause-narrow known =
+    (widened known.args.c.now _ known.from_array-same.result known.splat-still.result known.requires
+      known.from_array-same.ensures.value known.splat-still.ensures.value
+      known.load_or.range-length known.load_or-2.range-length known.load_or-3.range-length known.load_or-4.range-length
+      known.load_or.ensures.value known.load_or-2.ensures.value known.load_or-3.ensures.value
+      known.load_or-4.ensures.value).1
+
+pub wide_turns-returns {𝓁} : wide_turns-returns-goal {𝓁}
+wide_turns-returns known =
+    let is = known.turns-t.ensures.value in
+    let turn-is : (m : ℕ) (v : Cube) → get_elem? known.turns-t.result m ≡ Some v → v ≡ specs.turn m =
+      λ m v found. is-turn m (subst (λ l. get_elem? l m ≡ Some v) is found) in
+    six-turns _ _ _ _ _ _
+      (known.widen.ensures.wide, known.widen.ensures.narrow ∙ turn-is 0 _ known.element-t.is)
+      (known.widen-2.ensures.wide, known.widen-2.ensures.narrow ∙ turn-is 1 _ known.element-t-2.is)
+      (known.widen-3.ensures.wide, known.widen-3.ensures.narrow ∙ turn-is 2 _ known.element-t-3.is)
+      (known.widen-4.ensures.wide, known.widen-4.ensures.narrow ∙ turn-is 3 _ known.element-t-4.is)
+      (known.widen-5.ensures.wide, known.widen-5.ensures.narrow ∙ turn-is 4 _ known.element-t-5.is)
+      (known.widen-6.ensures.wide, known.widen-6.ensures.narrow ∙ turn-is 5 _ known.element-t-6.is)
+
+pub play_wide-loop-m-preserved {𝓁} : play_wide-loop-m-preserved-goal {𝓁}
+play_wide-loop-m-preserved known =
+    let loop = known.loop-m in
+    let m = known.in-Some.field-0.now in
+    let rest = known.borrow-next.new in
+    let first : loop.m-iterator ≡ m ∷ rest = grind only (known.next.ensures.value, known.in-Some.is) in
+    let entry = known.wide_turns-turns.ensures.value m known.element-turns.value known.element-turns.is in
+    let now-is : specs.narrow known.compose_wide-now.result ≡ specs.compose (specs.narrow loop.now) (specs.turn m) =
+      known.compose_wide-now.ensures.narrow ∙ ap (specs.compose (specs.narrow loop.now)) entry.1 in
+    (ap (specs.play rest) now-is
+      ∙ ap (λ l. specs.play l (specs.narrow loop.now)) (sym first)
+      ∙ loop.invariant.0,
+      (known.compose_wide-now.ensures.wide,
+        (first-below 6 m rest (subst (specs.Below 6) first loop.invariant.1.1)).1))
+
+-- An entry of the table `words`, as `wide_words` reads it.
+pub wide_words-widen-requires {𝓁} : wide_words-widen-requires-goal {𝓁}
+wide_words-widen-requires known =
+    let w = known.loop-w.w in
+    let there = known.words-words.ensures.value.1 w known.loop-w-test.is in
+    let is : known.element-value.value ≡ specs.play (specs.word w) specs.home =
+      grind only (there, known.element-value.is, known.deref.ensures.value) in
+    subst specs.Fits (sym is) (play-fits (specs.word w) specs.home home-fits)
+
+pub wide_words-loop-w-preserved {𝓁} : wide_words-loop-w-preserved-goal {𝓁}
+wide_words-loop-w-preserved known =
+    let w = known.loop-w.w in
+    let there = known.words-words.ensures.value.1 w known.loop-w-test.is in
+    let is : known.element-value.value ≡ specs.play (specs.word w) specs.home =
+      grind only (there, known.element-value.is, known.deref.ensures.value) in
+    (omega only (known.w.is, known.loop-w-test.is),
+      subst (λ n. specs.WideFilled n known.borrow-push.new) (sym known.w.is)
+        (subst (specs.WideFilled (w + 1)) (sym known.push.ensures.value)
+          (wide-next w known.loop-w.wide known.widen.result known.loop-w.invariant.1
+            (known.widen.ensures.wide, known.widen.ensures.narrow ∙ is))))
+
+pub play_wide_by_words-loop-moves-preserved {𝓁} : play_wide_by_words-loop-moves-preserved-goal {𝓁}
+play_wide_by_words-loop-moves-preserved known =
+    let below = known.requires.moves in
+    let moves = known.args.moves.now in
+    let loop = known.loop-moves in
+    let i = loop.i in
+    let now = specs.narrow loop.now in
+    let a = known.element-moves.value in
+    let b = known.element-moves-2.value in
+    let c = known.element-moves-3.value in
+    let d = known.element-moves-4.value in
+    let found = subst (λ w. get_elem? known.args.words.now w ≡ Some known.element-words.value)
+      (λ k. known.a.is k * 216 + known.b.is k * 36 + known.c.is k * 6 + known.d.is k) known.element-words.is in
+    let is = at-wide-word known.args.words.now a b c d known.requires.words
+      (at-below 6 moves i below known.element-moves.is) (at-below 6 moves (i + 1) below known.element-moves-2.is)
+      (at-below 6 moves (i + 2) below known.element-moves-3.is) (at-below 6 moves (i + 3) below known.element-moves-4.is)
+      found in
+    let now-is : specs.narrow known.compose_wide-now.result ≡ specs.play [ a, b, c, d ] now =
+      known.compose_wide-now.ensures.narrow
+      ∙ ap (specs.compose now) is
+      ∙ sym (play-from [ a, b, c, d ] now loop.invariant.1.1.1) in
+    let parts = drop-four moves i known.element-moves.is known.element-moves-2.is known.element-moves-3.is
+      known.element-moves-4.is in
+    let step : specs.play (drop (i + 4) moves) (specs.narrow known.compose_wide-now.result)
+        ≡ specs.play moves specs.home =
+      ap (specs.play (drop (i + 4) moves)) now-is
+      ∙ ap (λ l. specs.play l now) (sym parts)
+      ∙ loop.invariant.1.0 in
+    (omega only (known.i.is, known.loop-moves-test.is, known.len.ensures.value),
+      (subst (λ n. specs.play (drop n moves) (specs.narrow known.compose_wide-now.result) ≡ specs.play moves specs.home)
+          (sym known.i.is) step,
+        known.compose_wide-now.ensures.wide))
+
+pub play_wide_by_words-loop-i-preserved {𝓁} : play_wide_by_words-loop-i-preserved-goal {𝓁}
+play_wide_by_words-loop-i-preserved known =
+    let moves = known.args.moves.now in
+    let loop = known.loop-i in
+    let i = loop.i in
+    let now = specs.narrow loop.now in
+    let m = known.element-moves.value in
+    let entry = known.wide_turns-turns.ensures.value m known.element-turns.value known.element-turns.is in
+    let now-is : specs.narrow known.compose_wide-now-2.result ≡ specs.compose now (specs.turn m) =
+      known.compose_wide-now-2.ensures.narrow ∙ ap (specs.compose now) entry.1 in
+    let parts = drop-at moves i known.i.result known.element-moves.is known.i.is in
+    (omega only (known.i.is, known.loop-i-test.is, known.len-2.ensures.value),
+      (ap (specs.play (drop known.i.result moves)) now-is
+        ∙ ap (λ l. specs.play l now) (sym parts)
+        ∙ loop.invariant.1.0,
+        known.compose_wide-now-2.ensures.wide))
+
+pub play_wide_by_words-returns {𝓁} : play_wide_by_words-returns-goal {𝓁}
+play_wide_by_words-returns known =
+    let moves = known.args.moves.now in
+    let loop = known.loop-i in
+    known.narrow.ensures.value
+    ∙ ap (λ l. specs.play l (specs.narrow loop.now))
+        (sym (drop_of_length-le moves {i = loop.i} (omega only (known.loop-i-test.is, known.len-2.ensures.value))))
+    ∙ loop.invariant.1.0

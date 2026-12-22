@@ -1,8 +1,8 @@
-//! Times the turns one by one against four at a time. That both give the same cube is proved, in `turns`.
+//! Times the turns one by one against four at a time, byte by byte and with vectors. That all four give the same cube is proved, in `turns`.
 #![targets("x86_64-linux")]
 
 use std::time::Instant;
-use turns::{play, play_by_words, words};
+use turns::{Cube, play, play_by_words, play_wide, play_wide_by_words, wide_words, words};
 
 ghost { from Rattle.turns.specs use Below };
 
@@ -23,8 +23,14 @@ fn some_moves(count: usize) -> Vec<u8>
 }
 
 #[unconfined]
+fn show(c: &Cube) {
+    println!("{:?} {:?} {:?} {:?}", c.corner, c.twist, c.edge, c.flip);
+}
+
+#[unconfined]
 fn main() {
     let moves = some_moves(10_000_000);
+
     let start = Instant::now();
     let slow = play(&moves);
     let one_by_one = start.elapsed();
@@ -34,7 +40,20 @@ fn main() {
     let start = Instant::now();
     let fast = play_by_words(&table, &moves);
     let by_words = start.elapsed();
-    println!("one by one {} us, table {} us, by words {} us", one_by_one.as_micros(), building.as_micros(), by_words.as_micros());
-    println!("{:?} {:?} {:?} {:?}", slow.corner, slow.twist, slow.edge, slow.flip);
-    println!("{:?} {:?} {:?} {:?}", fast.corner, fast.twist, fast.edge, fast.flip);
+    println!("bytes: one by one {} us, table {} us, by words {} us", one_by_one.as_micros(), building.as_micros(), by_words.as_micros());
+    show(&slow);
+    show(&fast);
+
+    let start = Instant::now();
+    let slow = play_wide(&moves);
+    let one_by_one = start.elapsed();
+    let start = Instant::now();
+    let table = wide_words();
+    let building = start.elapsed();
+    let start = Instant::now();
+    let fast = play_wide_by_words(&table, &moves);
+    let by_words = start.elapsed();
+    println!("vectors: one by one {} us, table {} us, by words {} us", one_by_one.as_micros(), building.as_micros(), by_words.as_micros());
+    show(&slow);
+    show(&fast);
 }

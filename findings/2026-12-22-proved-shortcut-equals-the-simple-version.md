@@ -15,6 +15,8 @@ found: 2026-12-22
 ensures { result ≡ specs.play moves.now specs.home }
 ```
 
+The program has since got [a version with vectors](2026-12-22-safe-vectors-match-intrinsics.md), which isn't counted here.
+
 The mathematics behind it is that composing cubes is associative. That is one lemma in [`Group.antt`](../verified/turns/proofs/Group.antt).
 
 | What it took | |

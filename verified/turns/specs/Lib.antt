@@ -1,10 +1,10 @@
 -- A Rubik's cube as its pieces, and what turning it does, one turn at a time.
 
 from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌+◌, ◌/◌, ◌<◌
-from Rattle.turns.types use Cube
+from Rattle.turns.types use Cube, Wide
 from RattleLanguage.Options use all
 from native.Bool use ltb
-from native.List use get_elem?, get_or, length
+from native.List use get_elem?, get_or, length, take
 from std.Bool use true
 from std.List use List, [], ◌∷◌
 from std.Option use some
@@ -110,3 +110,26 @@ word w = [ w / 216, w / 36 % 6, w / 6 % 6, w % 6 ]
 abbrev pub Filled : (n : ℕ) (table : List Cube) → Type 0
 Filled n table =
     (length table ≡ n) × ((w : ℕ) → w < n → get_elem? table w ≡ some (play (word w) home))
+
+-- A cube in vectors of 16 lanes: the pieces come first, and past them each place keeps its own.
+
+abbrev pub narrow : Wide → Cube
+narrow w = record {
+  corner = take 8 w.corner;
+  twist = take 8 w.twist;
+  edge = take 12 w.edge;
+  flip = take 12 w.flip;
+}
+
+abbrev pub IsWide : Wide → Type 0
+IsWide w = (Good 16 3 w.corner w.twist × Good 16 2 w.edge w.flip) × Fits (narrow w)
+
+abbrev pub IsOf : Cube → Wide → Type 0
+IsOf c w = IsWide w × (narrow w ≡ c)
+
+abbrev pub AreTurns : List Wide → Type 0
+AreTurns ws = (m : ℕ) (w : Wide) → get_elem? ws m ≡ some w → IsOf (turn m) w
+
+abbrev pub WideFilled : (n : ℕ) (table : List Wide) → Type 0
+WideFilled n table =
+    (length table ≡ n) × ((w : ℕ) (v : Wide) → get_elem? table w ≡ some v → IsOf (play (word w) home) v)

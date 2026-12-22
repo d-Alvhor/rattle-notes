@@ -2,7 +2,7 @@ from RattleGenerated.Prelude use ThisTarget
 mod invariants ⦃this_target : ThisTarget⦄ where
 
 from Prim.Native.Nat use ℕ, ◌-◌, ◌≤◌
-from Rattle.turns.crate.given use pick-given, play-given, play_by_words-given, twisted-given, words-given
+from Rattle.turns.crate.given use pick-given, play-given, play_by_words-given, play_wide-given, play_wide_by_words-given, twisted-given, wide_words-given, words-given
 from native.List use drop, length, take
 from std.Path use ◌≡◌
 use Rattle.turns.specs as specs
@@ -44,5 +44,32 @@ play_by_words = record {
   loop-i = λ now.
       (now.i ≤ length now.moves.now)
       × ((specs.play (drop now.i now.moves.now) now.now ≡ specs.play now.moves.now specs.home) × specs.Fits now.now);
+  loop-i-measure = λ now. length now.moves - now.i;
+}
+
+abbrev pub play_wide {𝓁} : play_wide-given {𝓁, _}
+play_wide = record {
+  loop-m = λ now.
+      (specs.play now.m-iterator (specs.narrow now.now) ≡ specs.play now.moves.now specs.home)
+      × (specs.IsWide now.now × specs.Below 6 now.m-iterator);
+}
+
+abbrev pub wide_words {𝓁} : wide_words-given {𝓁, _}
+wide_words = record {
+  loop-w = λ now. (now.w ≤ 1296) × specs.WideFilled now.w now.wide;
+  loop-w-measure = λ now. 1296 - now.w;
+}
+
+abbrev pub play_wide_by_words {𝓁} : play_wide_by_words-given {𝓁, _}
+play_wide_by_words = record {
+  loop-moves = λ now.
+      (now.i ≤ length now.moves.now)
+      × ((specs.play (drop now.i now.moves.now) (specs.narrow now.now) ≡ specs.play now.moves.now specs.home)
+        × specs.IsWide now.now);
+  loop-moves-measure = λ now. length now.moves - now.i;
+  loop-i = λ now.
+      (now.i ≤ length now.moves.now)
+      × ((specs.play (drop now.i now.moves.now) (specs.narrow now.now) ≡ specs.play now.moves.now specs.home)
+        × specs.IsWide now.now);
   loop-i-measure = λ now. length now.moves - now.i;
 }
