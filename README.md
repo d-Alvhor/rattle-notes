@@ -12,7 +12,7 @@ All of it is about commit `3237c1496`, the first release.
 - **Rust code mostly just compiles.** The same `bench.rs`, with `Vec`, `HashMap`, sorting and floats, builds with both compilers without a change.
 - **The code is as fast as LLVM's on most of our tests.** See below.
 - **Proofs don't cost run time, and basic ones are free.** The benchmark proves its memory safety with no annotations. That took 14 s with the library already checked. The proved program runs about as fast as the unproved one.
-- **The proofs catch real mistakes.** We planted 16 bugs in a referee for Rubik's cube solutions that has full contracts, and the build refused all 16. Each one was refused [at the place that the bug breaks](findings/2026-12-22-planted-bugs-refused-for-the-right-reason.md). For 15 of them, a harmless edit in the same place builds.
+- **The proofs catch real mistakes.** We planted 16 bugs in a referee for Rubik's cube solutions that has full contracts, and the build refused all 16. Each one was refused [at the place that the bug breaks](findings/2026-12-22-planted-bugs-refused-for-the-right-reason.md). For 15 of them, a harmless edit in the same place builds. We now have 97 planted bugs in five crates, and [all 97 are refused](bench/raw/2026-12-22-planted-bugs-97.txt). Not at first: 11 of them put the same mistake in the code and in every definition, and 9 of those got through until we added worked examples.
 
 ## Findings
 
