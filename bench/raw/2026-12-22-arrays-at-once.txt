@@ -1,0 +1,8 @@
+# race_at_once.rs (-vez) against race.rs. 10 million turns, 9 runs, one pinned core. Columns as in table-of-words-duel. rattle-demostrado: the proved program.
+cubos finales distintos: 1
+programa              de uno en uno    tabla  de 4 en 4   (ms, mediana y rango)
+rust-seguro             125.5 [121-148]   0.06     40.5 [40.0-48.4]
+rust-vez                134.2 [133-142]   0.05     38.8 [37.8-40.9]
+rattle-rs               167.7 [163-191]   0.15     48.7 [47.5-55.5]
+rattle-vez              155.5 [152-159]   0.15     39.9 [39.1-41.0]
+rattle-demostrado       180.9 [178-188]   0.16     45.0 [44.2-46.3]

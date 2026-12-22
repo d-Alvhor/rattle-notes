@@ -52,3 +52,20 @@ In our proved cube, 26 of the 293 instructions of the loop are such stores. rust
 The last row shows what a proof is worth here: without checks, rustc's code is 8 to 15% faster than its safe code. Rattle's proved code has no checks either, and nobody had to write `unsafe`, but the rest of the code is slower.
 
 We haven't measured how much of the gap these stores cause.
+
+## Workaround
+
+Build the array at once, `[state[places[0] as usize], state[places[1] as usize], ...]`, as in [`race_at_once.rs`](../verified/race/race_at_once.rs). A macro can write it. Medians of 9 runs in ms ([raw output](../bench/raw/2026-12-22-arrays-at-once.txt)):
+
+| | One by one | Four at a time |
+|---|---|---|
+| Rattle O3, unproved, filled in a loop | 167.7 | 48.7 |
+| Rattle O3, unproved, built at once | 155.5 | 39.9 |
+| rustc O3, safe, filled in a loop | 125.5 | 40.5 |
+| rustc O3, safe, built at once | 134.2 | 38.8 |
+
+Four at a time, that makes Rattle's code 18% faster and level with rustc's. We haven't proved this version.
+
+## What we don't know
+
+Why the stores stay. The pass that drops stores before the end of a variable's life is `simplify/src/cleanup/forgotten.rt`. Letting it run later, or keeping its markers for longer, changed nothing.
