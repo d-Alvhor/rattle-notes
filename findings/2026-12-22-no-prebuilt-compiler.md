@@ -1,5 +1,5 @@
 ---
-title: There is no prebuilt compiler, so the first hello world takes hours
+title: There is no official prebuilt compiler, so the first hello world takes hours
 kind: install
 impact: high
 status: reproduced
@@ -24,6 +24,6 @@ Someone with a Mac or an ordinary laptop can't try the language at all. Most peo
 - Publish the binary of each release with its SHA-256. If the bootstrap gives the same bytes on every machine, anyone who doubts it can rebuild and compare. Ours is `f33002fbf311d44a0c1d4df229dbcbed5bdb06e401a992fb12f615fdc35747e0`, from commit `3237c1496`.
 - Publish the checked logic and library too, or a container image with everything.
 
-## Open question
+## Workaround
 
-Does everyone get the same hash from that commit? If you have built it, please compare.
+Other people have published the compiler that they built from this commit, such as [CS21B043](https://github.com/CS21B043/rattle-bench/releases/tag/rattle-3237c1496) and [Decryptu](https://github.com/Decryptu/rattle-prebuilt/releases). CS21B043 gives the same SHA-256 as ours, and lists more independent builds that match. They are unofficial and unsigned, so compare the hash. We haven't tried them.

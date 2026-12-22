@@ -12,7 +12,7 @@ All of it is about commit `3237c1496`, the first release.
 - **Rust code mostly just compiles.** The same `bench.rs`, with `Vec`, `HashMap`, sorting and floats, builds with both compilers without a change.
 - **The code is as fast as LLVM's on most of our tests.** See below.
 - **Proofs don't cost run time, and basic ones are free.** The benchmark proves its memory safety with no annotations. That took 14 s with the library already checked. The proved program runs about as fast as the unproved one.
-- **The proofs catch real mistakes.** We planted 16 bugs in a referee for Rubik's cube solutions that has full contracts, and the build refused all 16. We haven't checked that each one was refused for the right reason, which [matters](findings/2026-12-22-edit-renames-facts-in-proofs.md).
+- **The proofs catch real mistakes.** We planted 16 bugs in a referee for Rubik's cube solutions that has full contracts, and the build refused all 16. Each one was refused [at the place that the bug breaks](findings/2026-12-22-planted-bugs-refused-for-the-right-reason.md). For 15 of them, a harmless edit in the same place builds.
 
 ## Findings
 
@@ -21,13 +21,15 @@ All of it is about commit `3237c1496`, the first release.
 |---|---|---|---|---|
 | [A proved build doesn't say what it proved](findings/2026-12-22-build-does-not-say-what-was-proved.md) | diagnostics | high | reproduced | Yes |
 | [Compiling one file without Bazel takes a command with 16 arguments](findings/2026-12-22-build-command-without-bazel.md) | ergonomics | high | reproduced | Yes |
-| [There is no prebuilt compiler, so the first hello world takes hours](findings/2026-12-22-no-prebuilt-compiler.md) | install | high | reproduced | Yes |
+| [There is no official prebuilt compiler, so the first hello world takes hours](findings/2026-12-22-no-prebuilt-compiler.md) | install | high | reproduced | Yes |
 | [In a contract's pattern, a name that isn't a constructor in scope matches everything](findings/2026-12-22-name-in-pattern-matches-everything.md) | soundness | high | open question | Yes |
+| ["Works well: 16 planted bugs were refused, each at the place that the bug breaks"](findings/2026-12-22-planted-bugs-refused-for-the-right-reason.md) | soundness | high | observed | Yes |
 | ["Works well: most errors say exactly what to write instead"](findings/2026-12-22-errors-say-what-to-write.md) | diagnostics | medium | observed | Partly |
 | [A library builds with a false contract, and nothing in the output says that it assumed one](findings/2026-12-22-library-builds-with-a-false-extern-contract.md) | diagnostics | medium | reproduced | Yes |
 | ["`f64` has no method `sqrt`" is the error for a float whose type is ambiguous](findings/2026-12-22-misleading-error-on-ambiguous-float.md) | diagnostics | medium | reproduced | Not found |
 | [An error inside a proof gives the file and line, but not the name of the lemma](findings/2026-12-22-proof-errors-do-not-name-the-lemma.md) | diagnostics | medium | observed | Not found |
 | [HashMap's default hasher has a fixed seed, and only the library's README says so](findings/2026-12-22-hashmap-default-hasher.md) | docs | medium | reproduced | Partly |
+| ["Works well: with the loop invariants given, the default tactic proved 8 of 12 functions alone"](findings/2026-12-22-default-tactic-proves-most-goals.md) | ergonomics | medium | observed | Partly |
 | [A clause that follows from another one is proved again at every return](findings/2026-12-22-derived-clause-proved-again-at-each-return.md) | ergonomics | medium | observed | Not found |
 | [A small edit to the program renames the facts that proofs use, and that can look like a caught bug](findings/2026-12-22-edit-renames-facts-in-proofs.md) | ergonomics | medium | observed | Partly |
 | [O3 does not carry a constant argument into a recursive function](findings/2026-12-22-constant-not-propagated-through-recursion.md) | performance | medium | reproduced | Not found |
@@ -55,13 +57,13 @@ Median of 7 runs in milliseconds, on one core of a Ryzen 7 7800X3D under WSL2. L
 | `nbody`, 5 million steps | 244 | **236** | 248 |
 | `spectral`, n = 2000 | 169 | 163 | **157** |
 
-Rattle and Rust are within 5% of each other in six of the eight. Differences that small are noise here. The two that differ are the cube, where Rattle is 20% faster, and the queens, where Rust is 11% faster [for a reason that we found](findings/2026-12-22-constant-not-propagated-through-recursion.md).
+On average (geometric mean), Rattle takes 0.99 of Rust's time over the eight tests, and 1.06 of C's over the six that have a C version. That is a tie with Rust. They are within 5% of each other in six of the eight. Differences that small are noise here. The two that differ are the cube, where Rattle is 20% faster, and the queens, where Rust is 11% faster [for a reason that we found](findings/2026-12-22-constant-not-propagated-through-recursion.md).
 
 **Limits.** These are small programs with one thread, on one processor, and other work was running on the machine. Rust has its overflow checks off, as in a normal release build, and Rattle has them on. The programs in this table were compiled without proofs. rustc was 1.100.1 and gcc 15.2.0, all for x86-64-v3.
 
 To repeat them, run `RATTLE_HOME=/path/to/rattle/rattle bench/run.sh > out.txt`, and then `bench/summary.py out.txt`. The raw output is in [`bench/raw`](bench/raw).
 
-Other people have measured it too, with other programs and other results: [iiviie](https://github.com/iiviie/rattle-vs-rust), [ngmisl](https://github.com/ngmisl/rattle-vs-rust) and [Rumen Dimov](https://dev.to/rumendimov/rattle-vs-rust-i-spent-4h-43m-compiling-anthropics-new-ai-programming-language-7fd).
+Other people have measured it too, with other programs and other results. [iiviie](https://github.com/iiviie/rattle-vs-rust) gets 0.79 of Rust's time over 21 programs, and 0.95 over the 13 that mostly compute. In [CS21B043](https://github.com/CS21B043/rattle-bench)'s eight comparisons, Rattle takes from 1.01 to 8.4 times as long, and overflow checks explain the worst one. See also [weklund](https://github.com/weklund/rattle-bench), [ngmisl](https://github.com/ngmisl/rattle-vs-rust) and [Rumen Dimov](https://dev.to/rumendimov/rattle-vs-rust-i-spent-4h-43m-compiling-anthropics-new-ai-programming-language-7fd).
 
 ## Adding a finding
 

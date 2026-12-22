@@ -1,0 +1,130 @@
+Rattle commit 3237c1496, 2026-12-22. One build of 33 copies of the same two proved crates: one untouched,
+16 with a planted bug, and 16 with a harmless edit in the same place. Each error is cut to its first line,
+its place and its goals. The untouched copy builds. The harmless edits 5 and 11 were corrected and built
+again in a second run: 5 was first written as `at - 2 + 1` and refused, and 11 was refused both ways.
+
+1. wrong sticker in U2   (referee/src/tables.rt)
+   bug:       [7, 8, 6, 5
+   harmless:  [0x8, 7, 6, 5
+   error: `row` has goals that its tactic doesn't prove
+   --> referee/src/lib.rt:22:1
+   goal returns, line 38 : ⟦result.now ≡ specs.table_of step⟧
+   harmless edit: builds
+
+2. limit off by one   (referee/src/lib.rt)
+   bug:       if count >= limit
+   harmless:  if limit < count
+   error: `decide` has goals that its tactic doesn't prove
+   --> referee/src/lib.rt:211:1
+   goal returns-then-count-limit, line 220 : ⟦result ≡ specs.judge state.now line.now limit⟧
+   harmless edit: builds
+
+3. limit not checked   (referee/src/lib.rt)
+   bug:       if false
+   harmless:  if !(count <= limit)
+   error: `decide` has goals that its tactic doesn't prove
+   --> referee/src/lib.rt:211:1
+   goal returns, line 226 : ⟦result ≡ specs.judge state.now line.now limit⟧
+   harmless edit: builds
+
+4. double space accepted   (referee/src/lib.rt)
+   bug:       Token::Start => Ok(Move { face: Face::U, turn: Turn::Quarter })
+   harmless:  Token::Start => { let fault = Fault::Format(at); Err(fault) }
+   error: `close` has goals that its tactic doesn't prove
+   --> referee/src/lib.rt:123:1
+   goal returns, line 131 : ⟦result ≡ specs.close token at⟧
+   harmless edit: builds
+
+5. wrong fault position   (referee/src/lib.rt)
+   bug:       return Err(Fault::Format(at));
+   harmless:  return Err(Fault::Format({ let before = at - 1; before }));
+   error: `scan` has goals that its tactic doesn't prove
+   --> referee/src/lib.rt:145:1
+   goal returns-in-Start, line 169 : ⟦result ≡ specs.parse line.now⟧
+   harmless edit: builds
+
+6. B read as D   (referee/src/lib.rt)
+   bug:       b'B' => Some(Face::D)
+   harmless:  66 => Some(Face::B)
+   error: `face_of` has goals that its tactic doesn't prove
+   --> referee/src/lib.rt:85:1
+   goal returns, line 96 : ⟦result ≡ specs.face_of x⟧
+   harmless edit: builds
+
+7. moves done on the first state   (referee/src/lib.rt)
+   bug:       now = turn(state, step);
+   harmless:  let before = now; now = turn(&before, step);
+   error: `play` has goals that its tactic doesn't prove
+   --> referee/src/lib.rt:58:1
+   goal loop-step-preserved, line 62 : play.loop-step { this-call = this-call; args = args; state = args.state; moves = args.moves; now = turn-now.result; step-iterator = bo
+   harmless edit: builds
+
+8. never compares   (referee/src/lib.rt)
+   bug:       return true;
+   harmless:  return !true;
+   error: computed as far as they go, the two types differ only where one has `true` (expected) and the other has `false` (found)
+   --> referee/proofs/Lib.antt:100:5
+   harmless edit: builds
+
+9. half and reverse swapped   (referee/src/lib.rt)
+   bug:       Turn::Half => 2,
+   harmless:  Turn::Half => 2 - 1,
+   error: `row` has goals that its tactic doesn't prove
+   --> referee/src/lib.rt:22:1
+   goal returns, line 38 : ⟦result.now ≡ specs.table_of step⟧
+   harmless edit: builds
+
+10. false table fact   (referee/lemmas/Moves.antt)
+   bug:       centers = [ 4, 12
+   harmless:  centers = [ 4, 12 + 1
+   error: computed as far as they go, the two types differ only where one has `12` (expected) and the other has `16` (found)
+   --> referee/lemmas/Moves.antt:75:26
+   harmless edit: builds
+
+11. weaker claim about k   (referee/src/lib.rt)
+   bug:       types.Solved k) ↔ specs.Solves state.now line.now limit (k + 1)
+   harmless:  ... limit (k + 0)   (and also: limit (0 + k))
+   error: as printed, the two types differ only where one has `(k + 1)` (expected), right after `… k ↔ specs.Solves known.args.state.now known.args.line.now known.args.limit`, and the other has `k` (found)
+   --> referee/proofs/Lib.antt:61:5
+   harmless edit: REFUSED
+
+12. long lines not refused   (answers/src/lib.rt)
+   bug:       if false
+   harmless:  if !(line.len() <= LONGEST)
+   error: `on_line` has goals that its tactic doesn't prove
+   --> answers/src/lib.rt:47:1
+   goal returns-then-len-eq0, line 57 : ⟦result ≡ specs.on_line state.now line.now rest.now limit⟧
+   goal returns, line 62 : ⟦result ≡ specs.on_line state.now line.now rest.now limit⟧
+   harmless edit: builds
+
+13. limit of 1499 bytes   (answers/src/lib.rt)
+   bug:       const LONGEST: usize = 1499
+   harmless:  const LONGEST: usize = 1499 + 1
+   error: `on_line` has goals that its tactic doesn't prove
+   --> answers/src/lib.rt:47:1
+   goal returns-then-len-gt1499, line 51 : ⟦result ≡ specs.on_line state.now line.now rest.now limit⟧
+   harmless edit: builds
+
+14. missing line feed accepted   (answers/src/lib.rt)
+   bug:       if false {         return match parse
+   harmless:  if rest.len() < 1 {         return match parse
+   error: `on_line` has goals that its tactic doesn't prove
+   --> answers/src/lib.rt:47:1
+   goal returns, line 62 : ⟦result ≡ specs.on_line state.now line.now rest.now limit⟧
+   harmless edit: builds
+
+15. each cube gets the first line   (answers/src/lib.rt)
+   bug:       text = answers;
+   harmless:  let after = rest; text = after;
+   error: `judge_answers` has goals that its tactic doesn't prove
+   --> answers/src/lib.rt:93:1
+   goal loop-state-preserved, line 99 : judge_answers.loop-state { this-call = this-call; args = args; states = args.states; answers = args.answers; limit = args.limit; verd
+   harmless edit: builds
+
+16. line feed not skipped   (answers/src/lib.rt)
+   bug:       rest.split_at(0).1)
+   harmless:  rest.split_at(2 - 1).1)
+   error: `take_first` has goals that its tactic doesn't prove
+   --> answers/src/lib.rt:76:1
+   goal returns-clause-rest, line 88 : ⟦result.1.now ≡ specs.tail (specs.from_lf text.now)⟧
+   harmless edit: builds
