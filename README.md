@@ -27,6 +27,7 @@ All of it is about commit `3237c1496`, the first release.
 | ["Works well: 16 planted bugs were refused, each at the place that the bug breaks"](findings/2026-12-22-planted-bugs-refused-for-the-right-reason.md) | soundness | high | observed | Yes |
 | ["Works well: we proved that a shortcut gives the same as the simple version, with 609 lines of specs and proofs"](findings/2026-12-22-proved-shortcut-equals-the-simple-version.md) | soundness | high | observed | Partly |
 | ["Works well: most errors say exactly what to write instead"](findings/2026-12-22-errors-say-what-to-write.md) | diagnostics | medium | observed | Partly |
+| ["On a long text built piece by piece, `grind` proves the right program but gives up on a wrong one, and `rw` with `simp` names the wrong byte"](findings/2026-12-22-grind-gives-up-on-a-wrong-program.md) | diagnostics | medium | observed | Not found |
 | [A library builds with a false contract, and nothing in the output says that it assumed one](findings/2026-12-22-library-builds-with-a-false-extern-contract.md) | diagnostics | medium | reproduced | Yes |
 | ["`f64` has no method `sqrt`" is the error for a float whose type is ambiguous](findings/2026-12-22-misleading-error-on-ambiguous-float.md) | diagnostics | medium | reproduced | Not found |
 | [An error inside a proof gives the file and line, but not the name of the lemma](findings/2026-12-22-proof-errors-do-not-name-the-lemma.md) | diagnostics | medium | observed | Not found |
