@@ -36,6 +36,7 @@ All of it is about commit `3237c1496`, the first release.
 | ["Works well: with the loop invariants given, the default tactic proved 8 of 12 functions alone"](findings/2026-12-22-default-tactic-proves-most-goals.md) | ergonomics | medium | observed | Partly |
 | [A clause that follows from another one is proved again at every return](findings/2026-12-22-derived-clause-proved-again-at-each-return.md) | ergonomics | medium | observed | Not found |
 | [A small edit to the program renames the facts that proofs use, and that can look like a caught bug](findings/2026-12-22-edit-renames-facts-in-proofs.md) | ergonomics | medium | observed | Partly |
+| [Writing a result through io::stdout() succeeds when standard output is closed](findings/2026-12-22-stdout-reports-success-when-closed.md) | ergonomics | medium | reproduced | Partly |
 | [O3 can use a profile of your program, but there is no tool to make one](findings/2026-12-22-no-tool-to-make-a-profile.md) | missing | medium | observed | Yes |
 | [O3 does not carry a constant argument into a recursive function](findings/2026-12-22-constant-not-propagated-through-recursion.md) | performance | medium | reproduced | Not found |
 | [In a loop over f64x4 values, much of the arithmetic is done in 128-bit halves](findings/2026-12-22-four-lane-floats-split-in-halves.md) | performance | medium | observed | Not found |
