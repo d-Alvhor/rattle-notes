@@ -1,0 +1,13 @@
+from RattleGenerated.Prelude use ThisTarget
+mod invariants ⦃this_target : ThisTarget⦄ where
+
+from Prim.Native.Nat use ◌-◌
+from Rattle.race.crate.given use some_moves-given
+from Rattle.turns.specs use Below
+from native.List use length
+
+abbrev pub some_moves {𝓁} : some_moves-given {𝓁, _}
+some_moves = record {
+  loop-moves = λ now. Below 6 now.moves;
+  loop-moves-measure = λ now. now.count - length now.moves;
+}

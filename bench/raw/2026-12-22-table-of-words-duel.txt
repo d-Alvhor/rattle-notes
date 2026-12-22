@@ -1,0 +1,10 @@
+# race.rs is the proved code without its contracts. 10 million turns, 9 runs, one pinned core. Columns: one by one, table, four at a time (ms, median [range]).
+# rust-seguro: rustc O3. -desb: with overflow checks. rust-unsafe: race_unsafe.rs. rattle-rs: unproved. rattle-demostrado: proved.
+rustc 1.100.1 (20ddd0171 2026-11-25)
+cubos finales distintos: 1
+programa              de uno en uno    tabla  de 4 en 4   (ms, mediana y rango)
+rust-seguro             124.6 [123-127]   0.06     41.5 [40.5-43.1]
+rust-seguro-desb        169.2 [167-172]   0.06     51.7 [50.6-58.1]
+rust-unsafe             114.8 [113-120]   0.04     35.1 [34.4-35.7]
+rattle-rs               166.5 [165-177]   0.15     49.1 [47.9-51.4]
+rattle-demostrado       184.6 [183-185]   0.16     46.5 [45.3-46.9]

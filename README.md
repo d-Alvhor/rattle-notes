@@ -24,6 +24,7 @@ All of it is about commit `3237c1496`, the first release.
 | [There is no official prebuilt compiler, so the first hello world takes hours](findings/2026-12-22-no-prebuilt-compiler.md) | install | high | reproduced | Yes |
 | [In a contract's pattern, a name that isn't a constructor can match everything, but the build refuses the usual cases](findings/2026-12-22-name-in-pattern-matches-everything.md) | soundness | high | reproduced | Yes |
 | ["Works well: 16 planted bugs were refused, each at the place that the bug breaks"](findings/2026-12-22-planted-bugs-refused-for-the-right-reason.md) | soundness | high | observed | Yes |
+| ["Works well: we proved that a shortcut gives the same as the simple version, with 609 lines of specs and proofs"](findings/2026-12-22-proved-shortcut-equals-the-simple-version.md) | soundness | high | observed | Partly |
 | ["Works well: most errors say exactly what to write instead"](findings/2026-12-22-errors-say-what-to-write.md) | diagnostics | medium | observed | Partly |
 | [A library builds with a false contract, and nothing in the output says that it assumed one](findings/2026-12-22-library-builds-with-a-false-extern-contract.md) | diagnostics | medium | reproduced | Yes |
 | ["`f64` has no method `sqrt`" is the error for a float whose type is ambiguous](findings/2026-12-22-misleading-error-on-ambiguous-float.md) | diagnostics | medium | reproduced | Not found |
@@ -38,6 +39,7 @@ All of it is about commit `3237c1496`, the first release.
 | [In a loop over f64x4 values, much of the arithmetic is done in 128-bit halves](findings/2026-12-22-four-lane-floats-split-in-halves.md) | performance | medium | observed | Not found |
 | [O3 left four independent random number generators scalar, and rustc put them in one vector](findings/2026-12-22-independent-streams-not-put-in-one-vector.md) | performance | medium | observed | Partly |
 | ["Works well: a trial takes seconds, so a proof can grow in small steps"](findings/2026-12-22-small-proof-steps-are-fast.md) | performance | medium | observed | Yes |
+| [An array longer than 8 bytes that a loop fills by index is written to the stack, though nothing reads it there](findings/2026-12-22-unread-stores-stay-in-loops.md) | performance | medium | observed | Not found |
 | [Nothing warns you when a verified program runs on a kernel outside the model](findings/2026-12-22-kernel-outside-the-model.md) | soundness | medium | observed | Yes |
 | [With `proved = False`, the Bazel build passes without saying that it checked no proof](findings/2026-12-22-proved-false-builds-without-a-note.md) | diagnostics | low | reproduced | Partly |
 | [Sharing lemmas and naming constructors across crates has rules you find by failing](findings/2026-12-22-lemmas-and-names-across-crates.md) | ergonomics | low | observed | Partly |

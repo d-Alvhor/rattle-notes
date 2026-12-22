@@ -1,0 +1,48 @@
+from RattleGenerated.Prelude use ThisTarget
+mod invariants ⦃this_target : ThisTarget⦄ where
+
+from Prim.Native.Nat use ℕ, ◌-◌, ◌≤◌
+from Rattle.turns.crate.given use pick-given, play-given, play_by_words-given, twisted-given, words-given
+from native.List use drop, length, take
+from std.Path use ◌≡◌
+use Rattle.turns.specs as specs
+
+abbrev pub pick {𝓁} : (g : _) → pick-given {𝓁, _} g
+pick g = record {
+  loop-i = λ now.
+      (length now.next ≡ g.N) × (take now.i now.next ≡ take now.i (specs.pick now.places.now now.state.now));
+  loop-i-measure = λ now. g.N - now.i;
+}
+
+abbrev pub twisted {𝓁} : (g : _) → twisted-given {𝓁, _} g
+twisted g = record {
+  loop-i = λ now.
+      (length now.next ≡ g.N)
+      × (take now.i now.next ≡ take now.i (specs.twisted now.m now.places.now now.added.now now.state.now));
+  loop-i-measure = λ now. g.N - now.i;
+}
+
+abbrev pub play {𝓁} : play-given {𝓁, _}
+play = record {
+  loop-m = λ now.
+      (specs.play now.m-iterator now.now ≡ specs.play now.moves.now specs.home)
+      × (specs.Fits now.now × specs.Below 6 now.m-iterator);
+}
+
+abbrev pub words {𝓁} : words-given {𝓁, _}
+words = record {
+  loop-w = λ now. (now.w ≤ 1296) × specs.Filled now.w now.words;
+  loop-w-measure = λ now. 1296 - now.w;
+}
+
+abbrev pub play_by_words {𝓁} : play_by_words-given {𝓁, _}
+play_by_words = record {
+  loop-moves = λ now.
+      (now.i ≤ length now.moves.now)
+      × ((specs.play (drop now.i now.moves.now) now.now ≡ specs.play now.moves.now specs.home) × specs.Fits now.now);
+  loop-moves-measure = λ now. length now.moves - now.i;
+  loop-i = λ now.
+      (now.i ≤ length now.moves.now)
+      × ((specs.play (drop now.i now.moves.now) now.now ≡ specs.play now.moves.now specs.home) × specs.Fits now.now);
+  loop-i-measure = λ now. length now.moves - now.i;
+}

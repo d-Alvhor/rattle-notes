@@ -1,0 +1,106 @@
+-- One step of each loop.
+
+from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌/◌, ◌<◌
+from Rattle.core.specs.Lemmas.Lists use at_pushed
+from Rattle.turns.crate.proofs.Group use at-below, compose-fits, first-below, home-compose, play-from, turn-fits, word-of
+from Rattle.turns.specs use Below, Filled, Fits, compose, home, pick, play, turn, turns, twisted, word
+from Rattle.turns.types use Cube
+from RattleLanguage.Options use all
+from native.List use drop, get_elem?, get_or, length, length-append
+from std.List use List, [], ◌++◌, ◌∷◌
+from std.Logic use inl, inr, ◌⊎◌
+from std.Option use some
+from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
+
+pub get-at : {A : Type 0} (l : List A) (d : A) (i : ℕ) {x : A} → get_elem? l i ≡ some x → get_or l i d ≡ x
+get-at [] _ _ found = absurd (cc only found)
+get-at (_ ∷ _) _ zero found = cc only found
+get-at (_ ∷ l) d (suc i) found = get-at l d i found
+
+pub at-pick : (places s : List ℕ) (i : ℕ) {p x : ℕ}
+    → get_elem? places i ≡ some p → get_elem? s p ≡ some x → get_elem? (pick places s) i ≡ some x
+at-pick [] _ _ found _ = absurd (cc only found)
+at-pick (q ∷ _) s zero {p} {x} found there =
+    let same : q ≡ p = cc only found in
+    ap some (ap (λ j. get_or s j 0) same ∙ get-at s 0 p there)
+at-pick (_ ∷ places) s (suc i) found there = at-pick places s i found there
+
+pub at-twisted : (m : ℕ) (places added s : List ℕ) (i : ℕ) {p t x : ℕ}
+    → get_elem? places i ≡ some p → get_elem? added i ≡ some t → get_elem? s p ≡ some x
+    → get_elem? (twisted m places added s) i ≡ some ((x + t) % m)
+at-twisted _ [] _ _ _ found _ _ = absurd (cc only found)
+at-twisted _ (_ ∷ _) [] _ _ _ found _ = absurd (cc only found)
+at-twisted m (q ∷ _) (u ∷ _) s zero {p} {t} {x} found adds there =
+    let same : q ≡ p = cc only found in
+    let same-turn : u ≡ t = cc only adds in
+    ap some
+      (ap (λ j. (get_or s j 0 + u) % m) same
+      ∙ ap (λ y. (y + u) % m) (get-at s 0 p there)
+      ∙ ap (λ y. (x + y) % m) same-turn)
+at-twisted m (_ ∷ places) (_ ∷ added) s (suc i) found adds there = at-twisted m places added s i found adds there
+
+pub drop-at : {A : Type 0} (l : List A) (i j : ℕ) {x : A}
+    → get_elem? l i ≡ some x → j ≡ i + 1 → drop i l ≡ x ∷ drop j l
+drop-at l i j {x} found next =
+    let is : suc i ≡ j = omega only next in
+    subst (λ n. drop i l ≡ x ∷ drop n l) is (go l i found) where
+  go : {A : Type 0} (l : List A) (i : ℕ) {x : A} → get_elem? l i ≡ some x → drop i l ≡ x ∷ drop (suc i) l
+  go [] _ found = absurd (cc only found)
+  go (y ∷ l) zero found = ap (◌∷ l) (cc only found)
+  go (_ ∷ l) (suc i) found = go l i found
+
+-- An entry of the array of turns.
+pub is-turn : (m : ℕ) {v : Cube} → get_elem? turns m ≡ some v → v ≡ turn m
+is-turn m found = sym (get-at turns home m found)
+
+pub entry-fits : (m : ℕ) {v : Cube} → get_elem? turns m ≡ some v → Fits v
+entry-fits m found = subst Fits (sym (is-turn m found)) (turn-fits m)
+
+-- The table.
+
+at-before : {A : Type 0} (l more : List A) (i : ℕ) → i < length l → get_elem? (l ++ more) i ≡ get_elem? l i
+at-before [] _ _ h = absurd (omega only h)
+at-before (_ ∷ _) _ zero _ = refl
+at-before (_ ∷ l) more (suc i) h = at-before l more i (omega only h)
+
+before-or-last : (w n : ℕ) → w < n + 1 → (w < n) ⊎ (w ≡ n)
+before-or-last w n h = grind only h
+
+pub filled-next : (n : ℕ) (table : List Cube) (c : Cube)
+    → Filled n table → c ≡ play (word n) home → Filled (n + 1) (table ++ [ c ])
+filled-next n table c filled is =
+    (length-append table [ c ] ∙ ap (◌+ 1) filled.0,
+      λ w h. elim (before-or-last w n h) [
+        | inl before ↦ at-before table [ c ] w (omega only (before, filled.0)) ∙ filled.1 w before
+        | inr last ↦
+            at_pushed table c w (omega only (last, filled.0))
+            ∙ ap some (is ∙ ap (λ k. play (word k) home) (sym last))
+      ])
+
+-- The four turns of a word, as `words` does them: it starts with the first turn, not with a solved cube.
+pub four-turns : (w : ℕ) → play (word w) home
+    ≡ compose (compose (compose (turn (w / 216)) (turn (w / 36 % 6))) (turn (w / 6 % 6))) (turn (w % 6))
+four-turns w =
+    let first = turn (w / 216) in
+    ap (λ c. compose (compose (compose c (turn (w / 36 % 6))) (turn (w / 6 % 6))) (turn (w % 6)))
+      (home-compose first (turn-fits (w / 216)))
+
+-- What the table has at a word's number.
+pub at-word : (table : List Cube) (a b c d : ℕ) {v : Cube} → Filled 1296 table
+    → a < 6 → b < 6 → c < 6 → d < 6
+    → get_elem? table (a * 216 + b * 36 + c * 6 + d) ≡ some v → v ≡ play [ a, b, c, d ] home
+at-word table a b c d {v} filled ha hb hc hd found =
+    let w = a * 216 + b * 36 + c * 6 + d in
+    let there = filled.1 w (omega only (ha, hb, hc, hd)) in
+    let same : v ≡ play (word w) home = cc only (found, there) in
+    same ∙ ap (λ m. play m home) (word-of a b c d ha hb hc hd)
+
+pub drop-four : (l : List ℕ) (i : ℕ) {a b c d : ℕ}
+    → get_elem? l i ≡ some a → get_elem? l (i + 1) ≡ some b
+    → get_elem? l (i + 2) ≡ some c → get_elem? l (i + 3) ≡ some d
+    → drop i l ≡ a ∷ b ∷ c ∷ d ∷ drop (i + 4) l
+drop-four l i {a} {b} {c} {d} at-a at-b at-c at-d =
+    drop-at l i (i + 1) at-a refl
+    ∙ ap (a ∷◌) (drop-at l (i + 1) (i + 2) at-b omega)
+    ∙ ap (λ r. a ∷ b ∷ r) (drop-at l (i + 2) (i + 3) at-c omega)
+    ∙ ap (λ r. a ∷ b ∷ c ∷ r) (drop-at l (i + 3) (i + 4) at-d omega)

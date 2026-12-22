@@ -1,0 +1,16 @@
+from RattleGenerated.Prelude use ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+
+from Prim.Native.Nat use suc, ℕ, ◌<◌
+from Rattle.core.specs.Lemmas.Auto use auto
+from Rattle.turns.specs use Below
+from native.Bool use ltb
+from std.Bool use true, ◌&&◌
+from std.List use List, [], ◌++◌, ◌∷◌
+from std.Path use ap, ◌∙◌, ◌≡◌
+
+pub below-pushed : (n x : ℕ) (xs : List ℕ) → Below n xs → x < n → Below n (xs ++ [ x ])
+below-pushed n x [] _ h = grind only h
+below-pushed n x (y ∷ xs) hs h = grind only (hs, below-pushed n x xs, h)
+
+pub ruleset default_tactic = (auto, below-pushed)

@@ -1,0 +1,112 @@
+-- A Rubik's cube as its pieces, and what turning it does, one turn at a time.
+
+from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌+◌, ◌/◌, ◌<◌
+from Rattle.turns.types use Cube
+from RattleLanguage.Options use all
+from native.Bool use ltb
+from native.List use get_elem?, get_or, length
+from std.Bool use true
+from std.List use List, [], ◌∷◌
+from std.Option use some
+from std.Path use ◌≡◌
+
+-- A cube says which piece is at each place, and how far that piece is turned in it: a corner by 0, 1 or 2
+-- thirds, and an edge by 0 or 1 halves. A turn is a cube too: the one that it makes of a solved one.
+
+-- What was at each of `places`.
+abbrev pub pick : (places state : List ℕ) → List ℕ
+pick [] _ = []
+pick (p ∷ places) state = get_or state p 0 ∷ pick places state
+
+-- How far each piece is turned after a turn: as far as it was where it comes from, and what the turn adds.
+abbrev pub twisted : (m : ℕ) (places added state : List ℕ) → List ℕ
+twisted _ [] _ _ = []
+twisted _ (_ ∷ _) [] _ = []
+twisted m (p ∷ places) (t ∷ added) state = (get_or state p 0 + t) % m ∷ twisted m places added state
+
+-- The cube `a` after the turn `b`.
+abbrev pub compose : (a b : Cube) → Cube
+compose a b = record {
+  corner = pick b.corner a.corner;
+  twist = twisted 3 b.corner b.twist a.twist;
+  edge = pick b.edge a.edge;
+  flip = twisted 2 b.edge b.flip a.flip;
+}
+
+abbrev pub home : Cube
+home = record {
+  corner = [ 0, 1, 2, 3, 4, 5, 6, 7 ];
+  twist = [ 0, 0, 0, 0, 0, 0, 0, 0 ];
+  edge = [ 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 ];
+  flip = [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ];
+}
+
+-- The six turns: U, D, R, L, F, B.
+abbrev pub turns : List Cube
+turns = [
+  record {
+    corner = [ 3, 0, 1, 2, 4, 5, 6, 7 ];
+    twist = [ 0, 0, 0, 0, 0, 0, 0, 0 ];
+    edge = [ 3, 0, 1, 2, 4, 5, 6, 7, 8, 9, 10, 11 ];
+    flip = [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ];
+  },
+  record {
+    corner = [ 0, 1, 2, 3, 7, 4, 5, 6 ];
+    twist = [ 0, 0, 0, 0, 0, 0, 0, 0 ];
+    edge = [ 0, 1, 2, 3, 7, 4, 5, 6, 8, 9, 10, 11 ];
+    flip = [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ];
+  },
+  record {
+    corner = [ 4, 1, 2, 0, 7, 5, 6, 3 ];
+    twist = [ 2, 0, 0, 1, 1, 0, 0, 2 ];
+    edge = [ 9, 1, 2, 3, 8, 5, 6, 7, 0, 4, 10, 11 ];
+    flip = [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ];
+  },
+  record {
+    corner = [ 0, 2, 6, 3, 4, 1, 5, 7 ];
+    twist = [ 0, 1, 2, 0, 0, 2, 1, 0 ];
+    edge = [ 0, 1, 11, 3, 4, 5, 10, 7, 8, 9, 2, 6 ];
+    flip = [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ];
+  },
+  record {
+    corner = [ 1, 5, 2, 3, 0, 4, 6, 7 ];
+    twist = [ 1, 2, 0, 0, 2, 1, 0, 0 ];
+    edge = [ 0, 10, 2, 3, 4, 9, 6, 7, 8, 1, 5, 11 ];
+    flip = [ 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0 ];
+  },
+  record {
+    corner = [ 0, 1, 3, 7, 4, 5, 2, 6 ];
+    twist = [ 0, 0, 1, 2, 0, 0, 2, 1 ];
+    edge = [ 0, 1, 2, 8, 4, 5, 6, 11, 7, 9, 10, 3 ];
+    flip = [ 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, 0, 1 ];
+  }
+]
+
+abbrev pub turn : ℕ → Cube
+turn m = get_or turns m home
+
+-- The reference: the turns are done one by one, from left to right.
+abbrev pub play : (moves : List ℕ) (state : Cube) → Cube
+play [] state = state
+play (m ∷ moves) state = play moves (compose state (turn m))
+
+-- What a program may assume of its input.
+
+abbrev pub Below : (n : ℕ) (xs : List ℕ) → Type 0
+Below n xs = all (λ x. ltb x n) xs ≡ true
+
+abbrev pub Good : (n m : ℕ) (places turned : List ℕ) → Type 0
+Good n m places turned =
+    (length places ≡ n) × ((length turned ≡ n) × (Below n places × Below m turned))
+
+abbrev pub Fits : Cube → Type 0
+Fits c = Good 8 3 c.corner c.twist × Good 12 2 c.edge c.flip
+
+-- The shortcut: a table with the product of each word of four turns.
+
+abbrev pub word : ℕ → List ℕ
+word w = [ w / 216, w / 36 % 6, w / 6 % 6, w % 6 ]
+
+abbrev pub Filled : (n : ℕ) (table : List Cube) → Type 0
+Filled n table =
+    (length table ≡ n) × ((w : ℕ) → w < n → get_elem? table w ≡ some (play (word w) home))

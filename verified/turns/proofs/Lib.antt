@@ -1,0 +1,191 @@
+from RattleGenerated.Prelude use ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+
+pub mod Group
+pub mod Steps
+
+from Prim.Native.Nat use ◌%◌, ◌*◌, ◌+◌, ◌/◌, ◌<◌
+from Rattle.core.specs.Lemmas.Auto use auto
+from Rattle.core.specs.Lemmas.Unsafe.Elements use take_next, written_next
+from Rattle.turns.crate.needs use
+    pick-loop-i-preserved-goal, pick-returns-goal, play-loop-m-preserved-goal,
+    play_by_words-compose-now-requires-clause-b-goal, play_by_words-loop-i-preserved-goal,
+    play_by_words-loop-moves-preserved-goal, twisted-loop-i-preserved-goal, twisted-returns-goal,
+    words-compose-requires-clause-a-goal, words-loop-w-preserved-goal
+from Rattle.turns.crate.proofs.Group use
+    at-below, compose-fits, first-below, home-fits, length-pick, length-twisted, play-fits, play-from, turn-fits
+from Rattle.turns.crate.proofs.Steps use
+    at-pick, at-twisted, at-word, drop-at, drop-four, entry-fits, filled-next, four-turns, is-turn
+use Rattle.turns.specs as specs
+from RattleGenerated.Prelude use Some
+from native.List use drop, get_elem?, length, length-set, set, take, take_of_length-le
+from std.List use [], ◌++◌, ◌∷◌
+from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
+
+pub ruleset default_tactic = (auto, at-below)
+
+pub pick-loop-i-preserved {𝓁} : pick-loop-i-preserved-goal {𝓁}
+pick-loop-i-preserved generics known =
+    let made = specs.pick known.args.places.now known.args.state.now in
+    let next = known.loop-i.next in
+    let i = known.loop-i.i in
+    let v = known.element-state.value in
+    let at = at-pick known.args.places.now known.args.state.now i known.element-places.is known.element-state.is in
+    let long : length next ≡ generics.N = known.loop-i.invariant.0 in
+    let step : take (i + 1) (set next i v) ≡ take (i + 1) made =
+      written_next next i v (omega only (long, known.loop-i-test.is))
+      ∙ ap (◌++ [ v ]) known.loop-i.invariant.1
+      ∙ sym (take_next made i at) in
+    (length-set next i v ∙ long, subst (λ n. take n (set next i v) ≡ take n made) (sym known.i.is) step)
+
+pub pick-returns {𝓁} : pick-returns-goal {𝓁}
+pick-returns generics known =
+    let made = specs.pick known.args.places.now known.args.state.now in
+    let i = known.loop-i.i in
+    let long : length made ≡ generics.N =
+      length-pick known.args.places.now known.args.state.now ∙ known.ranges.places-length in
+    sym (take_of_length-le known.loop-i.next {i = i} (omega only (known.loop-i.invariant.0, known.loop-i-test.is)))
+    ∙ known.loop-i.invariant.1
+    ∙ take_of_length-le made {i = i} (omega only (long, known.loop-i-test.is))
+
+pub twisted-loop-i-preserved {𝓁} : twisted-loop-i-preserved-goal {𝓁}
+twisted-loop-i-preserved generics known =
+    let made = specs.twisted known.args.m known.args.places.now known.args.added.now known.args.state.now in
+    let next = known.loop-i.next in
+    let i = known.loop-i.i in
+    let v = (known.element-state.value + known.element-added.value) % known.args.m in
+    let at = at-twisted known.args.m known.args.places.now known.args.added.now known.args.state.now i
+      known.element-places.is known.element-added.is known.element-state.is in
+    let long : length next ≡ generics.N = known.loop-i.invariant.0 in
+    let step : take (i + 1) (set next i v) ≡ take (i + 1) made =
+      written_next next i v (omega only (long, known.loop-i-test.is))
+      ∙ ap (◌++ [ v ]) known.loop-i.invariant.1
+      ∙ sym (take_next made i at) in
+    (length-set next i v ∙ long, subst (λ n. take n (set next i v) ≡ take n made) (sym known.i.is) step)
+
+pub twisted-returns {𝓁} : twisted-returns-goal {𝓁}
+twisted-returns generics known =
+    let made = specs.twisted known.args.m known.args.places.now known.args.added.now known.args.state.now in
+    let i = known.loop-i.i in
+    let long : length made ≡ generics.N =
+      length-twisted known.args.m known.args.places.now known.args.added.now known.args.state.now
+        (known.ranges.places-length ∙ sym known.ranges.added-length)
+      ∙ known.ranges.places-length in
+    sym (take_of_length-le known.loop-i.next {i = i} (omega only (known.loop-i.invariant.0, known.loop-i-test.is)))
+    ∙ known.loop-i.invariant.1
+    ∙ take_of_length-le made {i = i} (omega only (long, known.loop-i-test.is))
+
+pub play-loop-m-preserved {𝓁} : play-loop-m-preserved-goal {𝓁}
+play-loop-m-preserved known =
+    let loop = known.loop-m in
+    let m = known.in-Some.field-0.now in
+    let rest = known.borrow-next.new in
+    let first : loop.m-iterator ≡ m ∷ rest = grind only (known.next.ensures.value, known.in-Some.is) in
+    let found = subst (λ l. get_elem? l m ≡ Some known.element-turns.value)
+      known.turns-turns.ensures.value known.element-turns.is in
+    let now-is : known.compose-now.result ≡ specs.compose loop.now (specs.turn m) =
+      known.compose-now.ensures.value ∙ ap (specs.compose loop.now) (is-turn m found) in
+    (ap (specs.play rest) now-is ∙ ap (λ l. specs.play l loop.now) (sym first) ∙ loop.invariant.0,
+      (subst specs.Fits (sym now-is) (compose-fits loop.now (specs.turn m) loop.invariant.1.0 (turn-fits m)),
+        (first-below 6 m rest (subst (specs.Below 6) first loop.invariant.1.1)).1))
+
+pub words-compose-requires-clause-a {𝓁} : words-compose-requires-clause-a-goal {𝓁}
+words-compose-requires-clause-a known =
+    let w = known.loop-w.w in
+    let is = known.turns-turns.ensures.value in
+    let one = subst (λ l. get_elem? l (w / 216) ≡ Some known.element-turns.value) is known.element-turns.is in
+    let two = subst (λ l. get_elem? l (w / 36 % 6) ≡ Some known.element-turns-2.value) is known.element-turns-2.is in
+    let three = subst (λ l. get_elem? l (w / 6 % 6) ≡ Some known.element-turns-3.value) is known.element-turns-3.is in
+    let first-two = subst specs.Fits (sym known.compose-two.ensures.value)
+      (compose-fits known.element-turns.value known.element-turns-2.value
+        (entry-fits (w / 216) one) (entry-fits (w / 36 % 6) two)) in
+    subst specs.Fits (sym known.compose-three.ensures.value)
+      (compose-fits known.compose-two.result known.element-turns-3.value first-two (entry-fits (w / 6 % 6) three))
+
+pub words-loop-w-preserved {𝓁} : words-loop-w-preserved-goal {𝓁}
+words-loop-w-preserved known =
+    let w = known.loop-w.w in
+    let is = known.turns-turns.ensures.value in
+    let one = is-turn (w / 216)
+      (subst (λ l. get_elem? l (w / 216) ≡ Some known.element-turns.value) is known.element-turns.is) in
+    let two = is-turn (w / 36 % 6)
+      (subst (λ l. get_elem? l (w / 36 % 6) ≡ Some known.element-turns-2.value) is known.element-turns-2.is) in
+    let three = is-turn (w / 6 % 6)
+      (subst (λ l. get_elem? l (w / 6 % 6) ≡ Some known.element-turns-3.value) is known.element-turns-3.is) in
+    let four = is-turn (w % 6)
+      (subst (λ l. get_elem? l (w % 6) ≡ Some known.element-turns-4.value) is known.element-turns-4.is) in
+    let made : known.compose.result ≡ specs.play (specs.word w) specs.home =
+      known.compose.ensures.value
+      ∙ ap (λ c. specs.compose c known.element-turns-4.value)
+          (known.compose-three.ensures.value
+          ∙ ap (λ c. specs.compose c known.element-turns-3.value) known.compose-two.ensures.value)
+      ∙ (λ i. specs.compose (specs.compose (specs.compose (one i) (two i)) (three i)) (four i))
+      ∙ sym (four-turns w) in
+    (omega only (known.w.is, known.loop-w-test.is),
+      subst (λ n. specs.Filled n known.borrow-push.new) (sym known.w.is)
+        (subst (specs.Filled (w + 1)) (sym known.push.ensures.value)
+          (filled-next w known.loop-w.words known.compose.result known.loop-w.invariant.1 made)))
+
+pub play_by_words-compose-now-requires-clause-b {𝓁} : play_by_words-compose-now-requires-clause-b-goal {𝓁}
+play_by_words-compose-now-requires-clause-b known =
+    let below = known.requires.moves in
+    let moves = known.args.moves.now in
+    let i = known.loop-moves.i in
+    let found = subst (λ w. get_elem? known.args.words.now w ≡ Some known.element-words.value)
+      (λ k. known.a.is k * 216 + known.b.is k * 36 + known.c.is k * 6 + known.d.is k) known.element-words.is in
+    let is = at-word known.args.words.now known.element-moves.value known.element-moves-2.value
+      known.element-moves-3.value known.element-moves-4.value known.requires.words
+      (at-below 6 moves i below known.element-moves.is) (at-below 6 moves (i + 1) below known.element-moves-2.is)
+      (at-below 6 moves (i + 2) below known.element-moves-3.is) (at-below 6 moves (i + 3) below known.element-moves-4.is)
+      found in
+    subst specs.Fits (sym is)
+      (play-fits [ known.element-moves.value, known.element-moves-2.value, known.element-moves-3.value,
+        known.element-moves-4.value ] specs.home home-fits)
+
+pub play_by_words-loop-moves-preserved {𝓁} : play_by_words-loop-moves-preserved-goal {𝓁}
+play_by_words-loop-moves-preserved known =
+    let below = known.requires.moves in
+    let moves = known.args.moves.now in
+    let loop = known.loop-moves in
+    let i = loop.i in
+    let a = known.element-moves.value in
+    let b = known.element-moves-2.value in
+    let c = known.element-moves-3.value in
+    let d = known.element-moves-4.value in
+    let found = subst (λ w. get_elem? known.args.words.now w ≡ Some known.element-words.value)
+      (λ k. known.a.is k * 216 + known.b.is k * 36 + known.c.is k * 6 + known.d.is k) known.element-words.is in
+    let is = at-word known.args.words.now a b c d known.requires.words
+      (at-below 6 moves i below known.element-moves.is) (at-below 6 moves (i + 1) below known.element-moves-2.is)
+      (at-below 6 moves (i + 2) below known.element-moves-3.is) (at-below 6 moves (i + 3) below known.element-moves-4.is)
+      found in
+    let now-is : known.compose-now.result ≡ specs.play [ a, b, c, d ] loop.now =
+      known.compose-now.ensures.value
+      ∙ ap (specs.compose loop.now) is
+      ∙ sym (play-from [ a, b, c, d ] loop.now loop.invariant.1.1) in
+    let parts = drop-four moves i known.element-moves.is known.element-moves-2.is known.element-moves-3.is
+      known.element-moves-4.is in
+    let step : specs.play (drop (i + 4) moves) known.compose-now.result ≡ specs.play moves specs.home =
+      ap (specs.play (drop (i + 4) moves)) now-is
+      ∙ ap (λ l. specs.play l loop.now) (sym parts)
+      ∙ loop.invariant.1.0 in
+    (omega only (known.i.is, known.loop-moves-test.is, known.len.ensures.value),
+      (subst (λ n. specs.play (drop n moves) known.compose-now.result ≡ specs.play moves specs.home)
+          (sym known.i.is) step,
+        subst specs.Fits (sym now-is) (play-fits [ a, b, c, d ] loop.now loop.invariant.1.1)))
+
+pub play_by_words-loop-i-preserved {𝓁} : play_by_words-loop-i-preserved-goal {𝓁}
+play_by_words-loop-i-preserved known =
+    let moves = known.args.moves.now in
+    let loop = known.loop-i in
+    let i = loop.i in
+    let m = known.element-moves.value in
+    let found = subst (λ l. get_elem? l m ≡ Some known.element-turns.value)
+      known.turns-turns.ensures.value known.element-turns.is in
+    let now-is : known.compose-now-2.result ≡ specs.compose loop.now (specs.turn m) =
+      known.compose-now-2.ensures.value ∙ ap (specs.compose loop.now) (is-turn m found) in
+    let parts = drop-at moves i known.i.result known.element-moves.is known.i.is in
+    (omega only (known.i.is, known.loop-i-test.is, known.len-2.ensures.value),
+      (ap (specs.play (drop known.i.result moves)) now-is
+        ∙ ap (λ l. specs.play l loop.now) (sym parts)
+        ∙ loop.invariant.1.0,
+        subst specs.Fits (sym now-is) (compose-fits loop.now (specs.turn m) loop.invariant.1.1 (turn-fits m))))

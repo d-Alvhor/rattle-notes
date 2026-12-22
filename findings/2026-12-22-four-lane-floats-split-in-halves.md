@@ -41,9 +41,23 @@ Build both with [`bench/math.sh`](../bench/math.sh), and look at the loop with `
 
 Replacing the arrays that go in and out of the vectors by `simd_swizzle!` made it worse: 239 ms, with 516 instructions, 53 of them `vpalignr`. rustc's time hardly changed (135 ms). Raw output: [`math-vector-attempts`](../bench/raw/2026-12-22-math-vector-attempts.txt), `rattle-simd2` and `rust-simd2`.
 
+## Changes to the compiler that did not help
+
+The step that joins two 128-bit instructions into a 256-bit one is `x86/double`. We rebuilt the compiler with one change at a time. The first row is the control: with no change, the rebuilt compiler is byte-identical to the installed one. [Raw output](../bench/raw/2026-12-22-compiler-pairing-attempts.txt).
+
+| Change | 256-bit instructions in the loop | 128-bit | `nbody` |
+|---|---|---|---|
+| None | 138 | 248 | 163 to 170 ms |
+| Look 256 rows ahead for a partner, not 24. With 64, the whole program has the same counts | 139 | 244 | 165 ms |
+| Make joining free, or worth far more (`ACROSS`, `SAVED`) | 153 | 236 | 173 to 175 ms |
+| 16 rounds of search, not 4 | 138 | 248 | 166 ms |
+| Start pairs also at two like operations side by side | 138 | 248 | 168 ms |
+
+So it is neither the distance, the number of rounds nor the cost. With joining for free, only a few more pairs form, and the loop gets slower.
+
 ## What we don't know
 
-What makes the backend split the vectors. In both versions, single lanes are taken out of a vector and spread over another one, so that is the first thing to try alone.
+What does keep the rows apart. In both versions, single lanes are taken out of a vector and spread over another one, so that is the first thing to try alone.
 
 ## Suggestion
 

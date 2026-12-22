@@ -1,0 +1,40 @@
+//! Times the turns one by one against four at a time. That both give the same cube is proved, in `turns`.
+#![targets("x86_64-linux")]
+
+use std::time::Instant;
+use turns::{play, play_by_words, words};
+
+ghost { from Rattle.turns.specs use Below };
+
+/// Turns that look random.
+#[total]
+fn some_moves(count: usize) -> Vec<u8>
+    ensures { Below 6 result }
+{
+    let mut moves = Vec::new();
+    let mut x = 0x9e37_79b9_7f4a_7c15u64;
+    while moves.len() < count {
+        x ^= x << 13;
+        x ^= x >> 7;
+        x ^= x << 17;
+        moves.push((x % 6) as u8);
+    }
+    moves
+}
+
+#[unconfined]
+fn main() {
+    let moves = some_moves(10_000_000);
+    let start = Instant::now();
+    let slow = play(&moves);
+    let one_by_one = start.elapsed();
+    let start = Instant::now();
+    let table = words();
+    let building = start.elapsed();
+    let start = Instant::now();
+    let fast = play_by_words(&table, &moves);
+    let by_words = start.elapsed();
+    println!("one by one {} us, table {} us, by words {} us", one_by_one.as_micros(), building.as_micros(), by_words.as_micros());
+    println!("{:?} {:?} {:?} {:?}", slow.corner, slow.twist, slow.edge, slow.flip);
+    println!("{:?} {:?} {:?} {:?}", fast.corner, fast.twist, fast.edge, fast.flip);
+}

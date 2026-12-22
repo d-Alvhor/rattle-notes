@@ -1,0 +1,55 @@
+# Ten edits to turns/src/lib.rt, each built with proofs. The lines with > are what was edited.
+planted-digit >         let two = compose(&turns[w / 216], &turns[w / 36 % 5]);
+planted-leftover >     while moves.len() - i > 4 {
+planted-modulus >         flip: twisted(3, &b.edge, &b.flip, &a.flip),
+planted-ok-harmless >     while 4 <= moves.len() - i {
+planted-order >         now = compose(&words[a * 216 + b * 36 + c * 6 + d], &now);
+planted-skip >     while i + 1 < moves.len() {
+planted-source >         next[i] = (state[i] + added[i]) % m;
+planted-table >             corner: [4, 1, 2, 0, 7, 5, 3, 6],
+planted-weight >         now = compose(&now, &words[a * 216 + b * 6 + c * 36 + d]);
+rc=1 15 s
+planted-digit refused: 2
+planted-leftover ACCEPTED
+planted-modulus refused: 1
+planted-ok-harmless ACCEPTED
+planted-ok-same ACCEPTED
+planted-order refused: 3
+planted-skip refused: 1
+planted-source refused: 1
+planted-table refused: 1
+planted-weight refused: 2
+error: `compose` has goals that its tactic doesn't prove
+  --> verified/planted-modulus/src/lib.rt:51:1
+    goal returns, line 61 : ⟦result ≡ specs.compose a.now b.now⟧ where a = args.a, b = args.b, result = { corner = pick.result; twist = twisted.result; edge = pick-2.result; flip = twisted-2.result; }
+    if a goal is false, fix the code, its contract or an invariant
+    otherwise answer each goal in proofs/, like this:
+error: `turns` has goals that its tactic doesn't prove
+  --> verified/planted-table/src/lib.rt:77:1
+    goal returns, line 123 : ⟦result ≡ specs.turns⟧ where result = large_term.result
+    if a goal is false, fix the code, its contract or an invariant
+    otherwise answer each goal in proofs/, like this:
+error: record `Rattle.turns.crate.needs.twisted-known-6` has no field `element-places`
+  --> verified/planted-source/proofs/Lib.antt:58:12
+error: computed as far as they go, the two types differ only where one has `6` (expected) and the other has `5` (found)
+  --> verified/planted-digit/proofs/Lib.antt:97:91
+error: computed as far as they go, the two types differ only where one has `6` (expected) and the other has `5` (found)
+   --> verified/planted-digit/proofs/Lib.antt:112:84
+error: computed as far as they go, the two types first differ where one has `known.loop-moves.now.corner` (expected) and the other has `known.element-words.value.corner` (found)
+   --> verified/planted-order/proofs/Lib.antt:141:5
+error: as printed, the two types first differ where one has `known.element-words.value` (expected), right after `specs.compose`, and the other has `known.loop-moves.now` (found)
+   --> verified/planted-order/proofs/Lib.antt:163:9
+error: `play_by_words` has goals that its tactic doesn't prove
+   --> verified/planted-order/src/lib.rt:159:1
+    goal compose-now-requires-clause-a, line 172 : ⟦specs.Fits a.now⟧ where a = { now = element-words.value; }
+    if a goal is false, fix the code, its contract or an invariant
+    otherwise answer each goal in proofs/, like this:
+error: computed as far as they go, the two types differ only where one has `36 + known.c.result * 6 + known.d.result` (expected) and the other has `6 + known.c.result * 36 + known.d.result` (found)
+   --> verified/planted-weight/proofs/Lib.antt:135:87
+error: computed as far as they go, the two types differ only where one has `36 + known.c.result * 6 + known.d.result` (expected) and the other has `6 + known.c.result * 36 + known.d.result` (found)
+   --> verified/planted-weight/proofs/Lib.antt:156:87
+error: `play_by_words` has goals that its tactic doesn't prove
+   --> verified/planted-skip/src/lib.rt:159:1
+    goal returns, line 179 : ⟦result ≡ specs.play moves.now specs.home⟧ where moves = args.moves, result = loop-i.now
+    if a goal is false, fix the code, its contract or an invariant
+    otherwise answer each goal in proofs/, like this:

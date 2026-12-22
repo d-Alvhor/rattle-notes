@@ -1,0 +1,279 @@
+-- Turns are associative, and `home` is the turn that does nothing. So a whole list of turns is one turn, and
+-- a list can be cut anywhere.
+
+from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌/◌, ◌<◌, ◌≤◌
+from Rattle.turns.specs use Below, Filled, Fits, Good, compose, home, pick, play, turn, twisted, word
+from Rattle.turns.types use Cube
+from RattleLanguage.Options use all
+from native.Bool use ltb
+from native.List use drop, drop-eq-get_or-cons, get_elem?, get_or, length, take, take_of_length-le
+from std.Bool use Bool, false, true, ◌&&◌
+from std.List use List, [], ◌++◌, ◌∷◌
+from std.Option use some
+from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
+
+-- Tests on lists.
+
+and-split : (a b : Bool) → (a && b) ≡ true → (a ≡ true) × (b ≡ true)
+and-split true true _ = (refl, refl)
+and-split true false h = absurd (cc only h)
+and-split false _ h = absurd (cc only h)
+
+and-join : (a b : Bool) → a ≡ true → b ≡ true → (a && b) ≡ true
+and-join true _ _ h = h
+and-join false _ h _ = absurd (cc only h)
+
+is-below : (n x : ℕ) → ltb x n ≡ true → x < n
+is-below n x h = grind only h
+
+below-is : (n x : ℕ) → x < n → ltb x n ≡ true
+below-is n x h = grind only h
+
+pub first-below : (n x : ℕ) (xs : List ℕ) → Below n (x ∷ xs) → (x < n) × Below n xs
+first-below n x xs h =
+    let both = and-split (ltb x n) (all (λ y. ltb y n) xs) h in
+    (is-below n x both.0, both.1)
+
+join-below : (n x : ℕ) (xs : List ℕ) → x < n → Below n xs → Below n (x ∷ xs)
+join-below n x xs h hs = and-join (ltb x n) (all (λ y. ltb y n) xs) (below-is n x h) hs
+
+pub at-below : (n : ℕ) (xs : List ℕ) (i : ℕ) {x : ℕ} → Below n xs → get_elem? xs i ≡ some x → x < n
+at-below _ [] _ _ found = absurd (cc only found)
+at-below n (y ∷ ys) zero h found =
+    let same : y ≡ _ = cc only found in
+    subst (λ z. z < n) same (first-below n y ys h).0
+at-below n (y ∷ ys) (suc i) h found = at-below n ys i (first-below n y ys h).1 found
+
+get-below : (n : ℕ) (xs : List ℕ) (i : ℕ) → 0 < n → Below n xs → get_or xs i 0 < n
+get-below _ [] _ pos _ = pos
+get-below n (x ∷ xs) zero _ h = (first-below n x xs h).0
+get-below n (x ∷ xs) (suc i) pos h = get-below n xs i pos (first-below n x xs h).1
+
+-- One element of what a turn gives.
+
+pub length-pick : (places s : List ℕ) → length (pick places s) ≡ length places
+length-pick [] _ = refl
+length-pick (_ ∷ places) s = ap suc (length-pick places s)
+
+get-pick : (places s : List ℕ) (i : ℕ)
+    → i < length places → get_or (pick places s) i 0 ≡ get_or s (get_or places i 0) 0
+get-pick [] _ _ h = absurd (omega only h)
+get-pick (_ ∷ _) _ zero _ = refl
+get-pick (_ ∷ places) s (suc i) h = get-pick places s i (omega only h)
+
+pub length-twisted : (m : ℕ) (places added s : List ℕ)
+    → length places ≡ length added → length (twisted m places added s) ≡ length places
+length-twisted _ [] _ _ _ = refl
+length-twisted _ (_ ∷ _) [] _ same = absurd (omega only same)
+length-twisted m (_ ∷ places) (_ ∷ added) s same = ap suc (length-twisted m places added s (omega only same))
+
+get-twisted : (m : ℕ) (places added s : List ℕ) (i : ℕ)
+    → length places ≡ length added → i < length places
+    → get_or (twisted m places added s) i 0 ≡ (get_or s (get_or places i 0) 0 + get_or added i 0) % m
+get-twisted _ [] _ _ _ _ h = absurd (omega only h)
+get-twisted _ (_ ∷ _) [] _ _ same _ = absurd (omega only same)
+get-twisted _ (_ ∷ _) (_ ∷ _) _ zero _ _ = refl
+get-twisted m (_ ∷ places) (_ ∷ added) s (suc i) same h =
+    get-twisted m places added s i (omega only same) (omega only h)
+
+-- What a turn gives is a cube again.
+
+pick-below : (n : ℕ) (places s : List ℕ) → 0 < n → Below n s → Below n (pick places s)
+pick-below _ [] _ _ _ = refl
+pick-below n (p ∷ places) s pos h =
+    join-below n (get_or s p 0) (pick places s) (get-below n s p pos h) (pick-below n places s pos h)
+
+twisted-below : (m : ℕ) (places added s : List ℕ) → 0 < m → Below m (twisted m places added s)
+twisted-below _ [] _ _ _ = refl
+twisted-below _ (_ ∷ _) [] _ _ = refl
+twisted-below m (p ∷ places) (t ∷ added) s pos =
+    join-below m ((get_or s p 0 + t) % m) (twisted m places added s) (omega only pos)
+      (twisted-below m places added s pos)
+
+good-turn : (n m : ℕ) (ap at bp bt : List ℕ) → 0 < n → 0 < m
+    → Good n m ap at → Good n m bp bt → Good n m (pick bp ap) (twisted m bp bt at)
+good-turn n m ap at bp bt pos more a b =
+    (length-pick bp ap ∙ b.0,
+      (length-twisted m bp bt at (b.0 ∙ sym b.1.0) ∙ b.0,
+        (pick-below n bp ap pos a.1.1.0, twisted-below m bp bt at more)))
+
+pub compose-fits : (a b : Cube) → Fits a → Fits b → Fits (compose a b)
+compose-fits a b fa fb =
+    (good-turn 8 3 a.corner a.twist b.corner b.twist omega omega fa.0 fb.0,
+      good-turn 12 2 a.edge a.flip b.edge b.flip omega omega fa.1 fb.1)
+
+pub same-cube : {a b : Cube} → a.corner ≡ b.corner → a.twist ≡ b.twist → a.edge ≡ b.edge → a.flip ≡ b.flip → a ≡ b
+same-cube p q r s = λ i. record { corner = p i; twist = q i; edge = r i; flip = s i }
+
+-- Turns are associative.
+
+pick-pick : (n : ℕ) (c b a : List ℕ)
+    → length b ≡ n → Below n c → pick c (pick b a) ≡ pick (pick c b) a
+pick-pick _ [] _ _ _ _ = refl
+pick-pick n (p ∷ c) b a long h =
+    let both = first-below n p c h in
+    ap (◌∷ pick c (pick b a)) (get-pick b a p (omega only (both.0, long)))
+    ∙ ap (get_or a (get_or b p 0) 0 ∷◌) (pick-pick n c b a long both.1)
+
+-- Adding is associative modulo `m`. The cube needs it for 3 and 2.
+abbrev Adds : ℕ → Type 0
+Adds m = (x y t : ℕ) → ((x + y) % m + t) % m ≡ (x + (y + t) % m) % m
+
+adds-3 : Adds 3
+adds-3 x y t = omega
+
+adds-2 : Adds 2
+adds-2 x y t = omega
+
+twisted-twisted : (n m : ℕ) → Adds m → (cp ct bp bt a : List ℕ)
+    → length bp ≡ n → length bt ≡ n → Below n cp
+    → twisted m cp ct (twisted m bp bt a) ≡ twisted m (pick cp bp) (twisted m cp ct bt) a
+twisted-twisted _ _ _ [] _ _ _ _ _ _ _ = refl
+twisted-twisted _ _ _ (_ ∷ _) [] _ _ _ _ _ _ = refl
+twisted-twisted n m adds (p ∷ cp) (t ∷ ct) bp bt a long also h =
+    let both = first-below n p cp h in
+    let here = get-twisted m bp bt a p (long ∙ sym also) (omega only (both.0, long)) in
+    let rest = twisted m cp ct (twisted m bp bt a) in
+    ap (λ x. (x + t) % m ∷ rest) here
+    ∙ ap (◌∷ rest) (adds (get_or a (get_or bp p 0) 0) (get_or bt p 0) t)
+    ∙ ap ((get_or a (get_or bp p 0) 0 + (get_or bt p 0 + t) % m) % m ∷◌)
+        (twisted-twisted n m adds cp ct bp bt a long also both.1)
+
+pub compose-compose : (a b c : Cube) → Fits b → Fits c → compose (compose a b) c ≡ compose a (compose b c)
+compose-compose a b c fb fc =
+    same-cube
+      (pick-pick 8 c.corner b.corner a.corner fb.0.0 fc.0.1.1.0)
+      (twisted-twisted 8 3 adds-3 c.corner c.twist b.corner b.twist a.twist fb.0.0 fb.0.1.0 fc.0.1.1.0)
+      (pick-pick 12 c.edge b.edge a.edge fb.1.0 fc.1.1.1.0)
+      (twisted-twisted 12 2 adds-2 c.edge c.flip b.edge b.flip a.flip fb.1.0 fb.1.1.0 fc.1.1.1.0)
+
+-- `home` does nothing, on either side.
+
+abbrev count_up : (count from : ℕ) → List ℕ
+count_up zero _ = []
+count_up (suc count) from = from ∷ count_up count (suc from)
+
+abbrev zeros : ℕ → List ℕ
+zeros zero = []
+zeros (suc n) = 0 ∷ zeros n
+
+get-count_up : (n k i : ℕ) → i < n → get_or (count_up n k) i 0 ≡ k + i
+get-count_up zero _ _ h = absurd (omega only h)
+get-count_up (suc _) _ zero _ = omega
+get-count_up (suc n) k (suc i) h = get-count_up n (suc k) i (omega only h) ∙ omega
+
+get-zeros : (n i : ℕ) → get_or (zeros n) i 0 ≡ 0
+get-zeros zero _ = refl
+get-zeros (suc _) zero = refl
+get-zeros (suc n) (suc i) = get-zeros n i
+
+abbrev Keeps : ℕ → Type 0
+Keeps m = (t : ℕ) → t < m → ((0 + t) % m ≡ t) × ((t + 0) % m ≡ t)
+
+keeps-3 : Keeps 3
+keeps-3 t h = (omega, omega)
+
+keeps-2 : Keeps 2
+keeps-2 t h = (omega, omega)
+
+pick-from-home : (n : ℕ) (places : List ℕ) → Below n places → pick places (count_up n 0) ≡ places
+pick-from-home _ [] _ = refl
+pick-from-home n (p ∷ places) h =
+    let both = first-below n p places h in
+    let here : get_or (count_up n 0) p 0 ≡ p = get-count_up n 0 p both.0 ∙ omega in
+    ap (◌∷ pick places (count_up n 0)) here ∙ ap (p ∷◌) (pick-from-home n places both.1)
+
+twisted-from-home : (n m : ℕ) → Keeps m → (places added : List ℕ)
+    → length places ≡ length added → Below m added → twisted m places added (zeros n) ≡ added
+twisted-from-home _ _ _ [] [] _ _ = refl
+twisted-from-home _ _ _ [] (_ ∷ _) same _ = absurd (omega only same)
+twisted-from-home _ _ _ (_ ∷ _) [] _ _ = refl
+twisted-from-home n m keeps (p ∷ places) (t ∷ added) same h =
+    let both = first-below m t added h in
+    let rest = twisted m places added (zeros n) in
+    ap (λ x. (x + t) % m ∷ rest) (get-zeros n p)
+    ∙ ap (◌∷ rest) (keeps t both.0).0
+    ∙ ap (t ∷◌) (twisted-from-home n m keeps places added (omega only same) both.1)
+
+pub home-compose : (b : Cube) → Fits b → compose home b ≡ b
+home-compose b fb =
+    same-cube
+      (pick-from-home 8 b.corner fb.0.1.1.0)
+      (twisted-from-home 8 3 keeps-3 b.corner b.twist (fb.0.0 ∙ sym fb.0.1.0) fb.0.1.1.1)
+      (pick-from-home 12 b.edge fb.1.1.1.0)
+      (twisted-from-home 12 2 keeps-2 b.edge b.flip (fb.1.0 ∙ sym fb.1.1.0) fb.1.1.1.1)
+
+pick-count_up : (n k : ℕ) (s : List ℕ) → k + n ≤ length s → pick (count_up n k) s ≡ take n (drop k s)
+pick-count_up zero _ _ _ = refl
+pick-count_up (suc n) k s fits =
+    ap (get_or s k 0 ∷◌) (pick-count_up n (suc k) s (omega only fits))
+    ∙ ap (take (suc n)) (sym (drop-eq-get_or-cons s k 0 (omega only fits)))
+
+twisted-count_up : (n m k : ℕ) → 0 < m → Keeps m → (s : List ℕ)
+    → k + n ≤ length s → Below m s → twisted m (count_up n k) (zeros n) s ≡ take n (drop k s)
+twisted-count_up zero _ _ _ _ _ _ _ = refl
+twisted-count_up (suc n) m k pos keeps s fits h =
+    ap (◌∷ twisted m (count_up n (suc k)) (zeros n) s) (keeps (get_or s k 0) (get-below m s k pos h)).1
+    ∙ ap (get_or s k 0 ∷◌) (twisted-count_up n m (suc k) pos keeps s (omega only fits) h)
+    ∙ ap (take (suc n)) (sym (drop-eq-get_or-cons s k 0 (omega only fits)))
+
+pub compose-home : (a : Cube) → Fits a → compose a home ≡ a
+compose-home a fa =
+    same-cube
+      (pick-count_up 8 0 a.corner (omega only fa.0.0) ∙ take_of_length-le a.corner {i = 8} (omega only fa.0.0))
+      (twisted-count_up 8 3 0 omega keeps-3 a.twist (omega only fa.0.1.0) fa.0.1.1.1
+        ∙ take_of_length-le a.twist {i = 8} (omega only fa.0.1.0))
+      (pick-count_up 12 0 a.edge (omega only fa.1.0) ∙ take_of_length-le a.edge {i = 12} (omega only fa.1.0))
+      (twisted-count_up 12 2 0 omega keeps-2 a.flip (omega only fa.1.1.0) fa.1.1.1.1
+        ∙ take_of_length-le a.flip {i = 12} (omega only fa.1.1.0))
+
+-- Lists of turns.
+
+pub home-fits : Fits home
+home-fits = ((refl, (refl, (refl, refl))), (refl, (refl, (refl, refl))))
+
+pub turn-fits : (m : ℕ) → Fits (turn m)
+turn-fits zero = ((refl, (refl, (refl, refl))), (refl, (refl, (refl, refl))))
+turn-fits (suc zero) = ((refl, (refl, (refl, refl))), (refl, (refl, (refl, refl))))
+turn-fits (suc (suc zero)) = ((refl, (refl, (refl, refl))), (refl, (refl, (refl, refl))))
+turn-fits (suc (suc (suc zero))) = ((refl, (refl, (refl, refl))), (refl, (refl, (refl, refl))))
+turn-fits (suc (suc (suc (suc zero)))) = ((refl, (refl, (refl, refl))), (refl, (refl, (refl, refl))))
+turn-fits (suc (suc (suc (suc (suc zero))))) = ((refl, (refl, (refl, refl))), (refl, (refl, (refl, refl))))
+turn-fits (suc (suc (suc (suc (suc (suc _)))))) = home-fits
+
+pub play-fits : (moves : List ℕ) (s : Cube) → Fits s → Fits (play moves s)
+play-fits [] _ fits = fits
+play-fits (m ∷ moves) s fits =
+    play-fits moves (compose s (turn m)) (compose-fits s (turn m) fits (turn-fits m))
+
+-- The heart of it: to do a list of turns on any cube, do the one turn that the list makes of a solved one.
+pub play-from : (moves : List ℕ) (s : Cube) → Fits s → play moves s ≡ compose s (play moves home)
+play-from [] s fits = sym (compose-home s fits)
+play-from (m ∷ moves) s fits =
+    let t = turn m in
+    let ft = turn-fits m in
+    let rest = play moves home in
+    play-from moves (compose s t) (compose-fits s t fits ft)
+    ∙ compose-compose s t rest ft (play-fits moves home home-fits)
+    ∙ ap (compose s) (sym (play-from moves t ft))
+    ∙ ap (λ c. compose s (play moves c)) (sym (home-compose t ft))
+
+pub play-append : (xs ys : List ℕ) (s : Cube) → play (xs ++ ys) s ≡ play ys (play xs s)
+play-append [] _ _ = refl
+play-append (m ∷ xs) ys s = play-append xs ys (compose s (turn m))
+
+-- So the parts of a list can be done apart, and joined.
+pub play-parts : (xs ys : List ℕ) → play (xs ++ ys) home ≡ compose (play xs home) (play ys home)
+play-parts xs ys = play-append xs ys home ∙ play-from ys (play xs home) (play-fits xs home home-fits)
+
+-- Words of four turns.
+
+pub word-of : (a b c d : ℕ) → a < 6 → b < 6 → c < 6 → d < 6
+    → word (a * 216 + b * 36 + c * 6 + d) ≡ [ a, b, c, d ]
+word-of a b c d ha hb hc hd =
+    let w = a * 216 + b * 36 + c * 6 + d in
+    let pa : w / 216 ≡ a = omega in
+    let pb : w / 36 % 6 ≡ b = omega in
+    let pc : w / 6 % 6 ≡ c = omega in
+    let pd : w % 6 ≡ d = omega in
+    λ i. [ pa i, pb i, pc i, pd i ]

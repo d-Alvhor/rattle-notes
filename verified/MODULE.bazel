@@ -1,0 +1,9 @@
+"""A small program with a proof that its fast version is right. Set the path to your checkout of Rattle."""
+
+module(name = "verified")
+
+bazel_dep(name = "rattle")
+local_path_override(
+    module_name = "rattle",
+    path = "/path/to/rattle/rattle",
+)

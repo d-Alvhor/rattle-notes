@@ -1,0 +1,93 @@
+# Rattle's compiler rebuilt with one change to `x64_double` at a time, and our 16 programs built with each. v24 is unchanged, and was byte-identical to the installed compiler.
+# Columns of the tables: median ms of 7 runs on one pinned core.
+
+## DISTANCE_LIMIT = 24 (as it is), 64, 256
+rattle idéntico al instalado
+bench-v24 compila en .1825 s, 177664 bytes, vectores de 256: 1025, de 128: 1219
+math-v24 compila en .1963 s, 205976 bytes, vectores de 256: 1776, de 128: 1481
+bench-v64 compila en .1894 s, 177664 bytes, vectores de 256: 1005, de 128: 1244
+math-v64 compila en .2009 s, 205976 bytes, vectores de 256: 1774, de 128: 1477
+bench-v256 compila en .1717 s, 177664 bytes, vectores de 256: 1005, de 128: 1244
+math-v256 compila en .1900 s, 205976 bytes, vectores de 256: 1774, de 128: 1477
+math-v24: 389 instrucciones, 138 de 256, 248 de 128 (the loop with vsqrtpd)
+math-v256: 386 instrucciones, 139 de 256, 244 de 128 (the loop with vsqrtpd)
+programa prueba v24 v64 v256
+bench cube 489.2 488.5 487.1 
+bench hashmap 319.8 328.8 318.9 
+bench matmul 59.9 60.5 59.6 
+bench nbody 287.1 285.4 285.3 
+bench queens 132.0 131.8 130.7 
+bench sieve 127.2 126.5 126.3 
+bench sort 87.5 85.1 84.2 
+bench spectral 192.5 185.7 189.5 
+math cube 22.1 23.0 22.6 
+math hashmap 11.1 11.6 11.7 
+math matmul 28.0 27.7 28.5 
+math nbody 165.6 164.4 164.9 
+math queens 31.8 31.3 31.5 
+math sieve 8.7 8.8 9.7 
+math sort 86.8 87.1 87.5 
+math spectral 39.8 38.8 40.3 
+
+## ACROSS = 0; SAVED = 999; ROUNDS = 16
+> const ACROSS: i64 = 0;
+== across0 listo en 8 s
+> const SAVED: i64 = 999;
+== saved99 listo en 10 s
+> const ROUNDS: u32 = 16;
+== rounds16 listo en 7 s
+bench-v24 compila en .1947 s, 177664 bytes, vectores de 256: 1025, de 128: 1219
+math-v24 compila en .1917 s, 205976 bytes, vectores de 256: 1776, de 128: 1481
+bench-vacross0 compila en .1690 s, 177664 bytes, vectores de 256: 1048, de 128: 1182
+math-vacross0 compila en .2225 s, 201880 bytes, vectores de 256: 1813, de 128: 1403
+bench-vsaved99 compila en .1934 s, 177664 bytes, vectores de 256: 1048, de 128: 1182
+math-vsaved99 compila en .2175 s, 201880 bytes, vectores de 256: 1813, de 128: 1403
+bench-vrounds16 compila en .1708 s, 177664 bytes, vectores de 256: 1025, de 128: 1219
+math-vrounds16 compila en .2168 s, 205976 bytes, vectores de 256: 1776, de 128: 1481
+math-v24: 389 instrucciones, 138 de 256, 248 de 128; pila 128; vmovups y:128, vmulpd x:111, vsubpd x:40, vaddpd x:30, vpshufd x:28, vaddsd x:20, vpunpcklqdq x:13, vpunpckhqdq x:4, vinserti128 y:2, vsqrtpd y:2, vmulpd y:2, vdivpd y:2, vextracti128 y:2, inc:1
+math-vacross0: 392 instrucciones, 153 de 256, 236 de 128; pila 126; vmovups y:126, vmulpd x:107, vsubpd x:40, vpshufd x:28, vaddpd x:28, vaddsd x:20, vinserti128 y:9, vpunpcklqdq x:9, vextracti128 y:6, vmulpd y:4, vsqrtpd y:2, vdivpd y:2, vpunpckhqdq x:2, vpunpcklqdq y:2
+math-vsaved99: 392 instrucciones, 153 de 256, 236 de 128; pila 126; vmovups y:126, vmulpd x:107, vsubpd x:40, vpshufd x:28, vaddpd x:28, vaddsd x:20, vinserti128 y:9, vpunpcklqdq x:9, vextracti128 y:6, vmulpd y:4, vsqrtpd y:2, vdivpd y:2, vpunpckhqdq x:2, vpunpcklqdq y:2
+math-vrounds16: 389 instrucciones, 138 de 256, 248 de 128; pila 128; vmovups y:128, vmulpd x:111, vsubpd x:40, vaddpd x:30, vpshufd x:28, vaddsd x:20, vpunpcklqdq x:13, vpunpckhqdq x:4, vinserti128 y:2, vsqrtpd y:2, vmulpd y:2, vdivpd y:2, vextracti128 y:2, inc:1
+programa prueba v24 vacross0 vrounds16 vsaved99
+bench cube 482.4 488.3 482.9 482.6 
+bench hashmap 324.3 332.0 337.9 317.7 
+bench matmul 59.7 60.2 59.6 59.4 
+bench nbody 280.1 291.6 285.8 291.9 
+bench queens 133.5 133.0 133.0 133.9 
+bench sieve 136.1 123.1 125.1 123.6 
+bench sort 86.6 84.0 85.6 84.8 
+bench spectral 188.9 193.7 190.7 191.8 
+math cube 22.7 22.8 22.6 22.7 
+math hashmap 11.6 11.5 11.3 11.5 
+math matmul 29.5 28.1 27.4 27.7 
+math nbody 162.7 175.2 166.0 173.2 
+math queens 32.8 32.5 31.9 31.7 
+math sieve 8.7 8.7 8.6 8.8 
+math sort 87.0 90.5 86.8 86.2 
+math spectral 39.8 38.9 40.6 39.7 
+
+## pairs of alike rows side by side as seeds (`sow_beside`)
+== beside listo en 8 s
+bench-v24 compila en .1660 s, 177664 bytes, vectores de 256: 1025, de 128: 1219
+math-v24 compila en .1781 s, 205976 bytes, vectores de 256: 1776, de 128: 1481
+bench-vbeside compila en .1610 s, 177664 bytes, vectores de 256: 1025, de 128: 1219
+math-vbeside compila en .1787 s, 205976 bytes, vectores de 256: 1776, de 128: 1481
+math-v24: 389 instrucciones, 138 de 256, 248 de 128; pila 128; vmovups y:128, vmulpd x:111, vsubpd x:40, vaddpd x:30, vpshufd x:28, vaddsd x:20, vpunpcklqdq x:13, vpunpckhqdq x:4, vinserti128 y:2, vsqrtpd y:2, vmulpd y:2, vdivpd y:2, vextracti128 y:2, inc:1
+math-vbeside: 389 instrucciones, 138 de 256, 248 de 128; pila 128; vmovups y:128, vmulpd x:111, vsubpd x:40, vaddpd x:30, vpshufd x:28, vaddsd x:20, vpunpcklqdq x:13, vpunpckhqdq x:4, vinserti128 y:2, vsqrtpd y:2, vmulpd y:2, vdivpd y:2, vextracti128 y:2, inc:1
+programa prueba v24 vbeside
+bench cube 474.7 469.7 
+bench hashmap 273.0 278.0 
+bench matmul 58.6 58.5 
+bench nbody 287.8 287.5 
+bench queens 129.6 129.6 
+bench sieve 110.9 113.9 
+bench sort 81.8 81.6 
+bench spectral 195.4 193.4 
+math cube 22.9 22.2 
+math hashmap 10.9 10.8 
+math matmul 27.9 27.8 
+math nbody 167.3 168.3 
+math queens 31.6 31.3 
+math sieve 8.7 8.9 
+math sort 78.2 76.9 
+math spectral 40.2 40.2 
