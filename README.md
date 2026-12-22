@@ -68,26 +68,26 @@ To repeat them, run `RATTLE_HOME=/path/to/rattle/rattle bench/run.sh > out.txt`,
 
 ### The same results with better mathematics
 
-[`bench/math.rs`](bench/math.rs) computes the same eight answers with better algorithms and explicit vectors. Fastest of 7 runs, in milliseconds:
+[`bench/math.rs`](bench/math.rs) computes the same eight answers with better algorithms and explicit vectors. Median of 7 runs, in milliseconds:
 
 | Test | Idea | Rattle, before | Rattle, after | Rust, after |
 |---|---|---|---|---|
-| Sieve | Only odd numbers, a repeating pattern for the multiples of 3 to 13, and blocks that fit in the first-level cache | 115 | 8.4 | 8.4 |
-| Matrix product | Every number is an integer below 2^53, where floats are exact, so the sums can go in any order | 57 | 25 | 25 |
-| Cube turns | Turns form a group. So four turns are applied as one, and four parts of the sequence go side by side | 478 | 22 | 24 |
+| Sieve | Only odd numbers, a repeating pattern for the multiples of 3 to 13, and blocks that fit in the first-level cache | 108 | 8.9 | 8.2 |
+| Matrix product | Every number is an integer below 2^53, where floats are exact, so the sums can go in any order | 55 | 25 | 26 |
+| Cube turns | Turns form a group. So four turns are applied as one, and four parts of the sequence go side by side | 470 | 22 | 24 |
 | 14 queens | The board's 8 symmetries: find one solution of each family, and count how many it stands for | 128 | 31 | 32 |
-| Sort | Counting digits instead of comparing. It gained nothing | 82 | 83 | 79 |
-| Map updates | The keys are below a million, so an array is enough. This no longer tests a `HashMap` | 302 | 11.5 | 11.8 |
-| `nbody` | The ten distances of a step don't depend on each other, so their roots go side by side | 266 | 152 | 126 |
-| `spectral` | Each matrix element serves for two products, so there are half as many divisions | 165 | 37 | 38 |
+| Sort | Counting digits instead of comparing. It gained nothing | 80 | 82 | 91 |
+| Map updates | The keys are below a million, so an array is enough. This no longer tests a `HashMap` | 267 | 10.8 | 11.7 |
+| `nbody` | The ten distances of a step don't depend on each other, so their roots go side by side | 245 | 143 | 117 |
+| `spectral` | Each matrix element serves for two products, so there are half as many divisions | 165 | 33 | 34 |
 
-On average the programs became 5.2 times as fast in Rattle and 5.4 times in Rust. Without the map, which now tests something else, it is 4.2 and 4.3 times.
+On average the programs became 5.1 times as fast in Rattle and 5.3 times in Rust. Without the map, which now tests something else, it is 4.1 and 4.3 times.
 
-**So better mathematics makes the programs much faster, but it doesn't make Rattle faster than Rust.** The mean ratio was 1.01, 0.99 and 1.01 in three runs, which is still a tie. The one clear loss is `nbody`, where Rattle takes about 1.2 times as long, and [splits much of the vector arithmetic in halves](findings/2026-12-22-four-lane-floats-split-in-halves.md). In the cube, Rattle was 1.5 times as slow until we [put four generators in one vector by hand](findings/2026-12-22-independent-streams-not-put-in-one-vector.md).
+**So better mathematics makes the programs much faster, but it doesn't make Rattle faster than Rust.** The mean ratio was 0.99, and from 0.99 to 1.04 in three runs on a busier machine. That is still a tie. The one clear loss is `nbody`, where Rattle takes about 1.2 times as long, and [splits much of the vector arithmetic in halves](findings/2026-12-22-four-lane-floats-split-in-halves.md). In the cube, Rattle was 1.5 times as slow until we [put four generators in one vector by hand](findings/2026-12-22-independent-streams-not-put-in-one-vector.md).
 
-Rattle builds this code, with its explicit vectors, without a nightly compiler. For Rust it takes a nightly, and one intrinsic in `unsafe` for the byte shuffle. The code also passed Rattle's proofs of memory safety with no annotations, in 23 s with the library already checked. That was just before we moved two expressions into the helper `pick`, and we haven't repeated it since.
+Rattle builds this code, with its explicit vectors, without a nightly compiler. For Rust it takes a nightly, and one intrinsic in `unsafe` for the byte shuffle. The code also passed Rattle's proofs of memory safety with no annotations, in 15 s with the library already checked. The proved program [runs as fast](bench/raw/2026-12-22-math-proved.txt) as the unproved one.
 
-Other work was running on the machine, with a load of 4 to 8. To repeat it, use [`bench/math.sh`](bench/math.sh) in the same way as `run.sh`.
+Nothing else was running on the machine this time ([raw output](bench/raw/2026-12-22-math-quiet.txt)). To repeat it, use [`bench/math.sh`](bench/math.sh) in the same way as `run.sh`.
 
 ### Other people's measurements
 

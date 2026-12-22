@@ -1,4 +1,4 @@
-# Output of bench/math.sh with the published math.rs. The machine was busier. proved-math is math.rs built with its proofs, before the helper pick was added
+# Output of bench/math.sh with the published math.rs. The machine was busier. proved-math is an earlier math.rs built with its proofs, before the helper pick was added
 # 2026-12-22T01:02:01Z Linux 6.6.87.2-microsoft-standard-WSL2
 #  AMD Ryzen 7 7800X3D 8-Core Processor
 # rattle 3237c1496, rustc 1.100.1 (20ddd0171 2026-11-25), rustc 1.99.0-nightly (d453bdd8f 2026-08-14)
