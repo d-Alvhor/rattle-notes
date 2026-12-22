@@ -24,6 +24,7 @@ All of it is about commit `3237c1496`, the first release.
 | [There is no prebuilt compiler, so the first hello world takes hours](findings/2026-12-22-no-prebuilt-compiler.md) | install | high | reproduced | Yes |
 | [In a contract's pattern, a name that isn't a constructor in scope matches everything](findings/2026-12-22-name-in-pattern-matches-everything.md) | soundness | high | open question | Yes |
 | ["Works well: most errors say exactly what to write instead"](findings/2026-12-22-errors-say-what-to-write.md) | diagnostics | medium | observed | Partly |
+| [A library builds with a false contract, and nothing in the output says that it assumed one](findings/2026-12-22-library-builds-with-a-false-extern-contract.md) | diagnostics | medium | reproduced | Yes |
 | ["`f64` has no method `sqrt`" is the error for a float whose type is ambiguous](findings/2026-12-22-misleading-error-on-ambiguous-float.md) | diagnostics | medium | reproduced | Not found |
 | [An error inside a proof gives the file and line, but not the name of the lemma](findings/2026-12-22-proof-errors-do-not-name-the-lemma.md) | diagnostics | medium | observed | Not found |
 | [HashMap's default hasher has a fixed seed, and only the library's README says so](findings/2026-12-22-hashmap-default-hasher.md) | docs | medium | reproduced | Partly |
@@ -32,6 +33,7 @@ All of it is about commit `3237c1496`, the first release.
 | [O3 does not carry a constant argument into a recursive function](findings/2026-12-22-constant-not-propagated-through-recursion.md) | performance | medium | reproduced | Not found |
 | ["Works well: a trial takes seconds, so a proof can grow in small steps"](findings/2026-12-22-small-proof-steps-are-fast.md) | performance | medium | observed | Yes |
 | [Nothing warns you when a verified program runs on a kernel outside the model](findings/2026-12-22-kernel-outside-the-model.md) | soundness | medium | observed | Yes |
+| [With `proved = False`, the Bazel build passes without saying that it checked no proof](findings/2026-12-22-proved-false-builds-without-a-note.md) | diagnostics | low | reproduced | Partly |
 | [Sharing lemmas and naming constructors across crates has rules you find by failing](findings/2026-12-22-lemmas-and-names-across-crates.md) | ergonomics | low | observed | Partly |
 | [The bootstrap needs GNU tools but doesn't check for them, and Ubuntu 26.04 doesn't use GNU's by default](findings/2026-12-22-bootstrap-does-not-check-tools.md) | install | low | open question | Partly |
 <!-- /findings -->
