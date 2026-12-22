@@ -17,6 +17,14 @@ Three rules cost time while splitting a program into two crates:
 
 The error messages said what to write in nearly every case, which is worth keeping.
 
+The message for the third rule, which came up again in a later proof:
+
+```
+error: `stop-read` is not in scope inside its own `where` block: a `where`-bound function is lifted out of the clause as a definition of its own over the clause's variables, so it cannot use `stop-read`. Make the call of `stop-read` in the clause's own right-hand side and pass it to the `where`-bound function as an argument. Pass a function (`λ k. …` round the call) if the `where`-bound function varies an argument of the call, or needs the call in some of its clauses only
+```
+
+It gives the reason and the fix, and the fix worked at the first try. We didn't keep the messages for the other two rules.
+
 ## Suggestion
 
 A short page on how to split a proved program into crates, with these three rules and an example.

@@ -1,0 +1,59 @@
+---
+title: "Works well: most errors say exactly what to write instead"
+kind: diagnostics
+impact: medium
+status: observed
+upstream: partly documented
+found: 2026-12-22
+---
+
+## What happens
+
+While proving a contract of a parser (about 570 lines of lemmas), an AI agent that had never used this part of AnTT made the usual beginner's mistakes. These are the messages, from that session.
+
+A name that doesn't exist, with the right one:
+
+```
+error: `⊤` is not in scope; the type with one element is `Unit {0}`, and its element `tt`
+```
+
+A habit from another language, with the form that AnTT has:
+
+```
+error: `the` is not in scope; there is no type ascription: write `let x : A = e in t`
+```
+
+A missing import, with the line to paste:
+
+```
+error: `true` is not in scope: add `from RattleGenerated.Prelude use true`, or add `true` to a list of names from `RattleGenerated.Prelude` that is there
+```
+
+A tuple that doesn't fit, with both sizes and the type:
+
+```
+error: this tuple has 8 components but its type has 4 (if a component of the type is itself a product, it is written as a tuple inside the tuple: `(a , (b , c))`)
+```
+
+And for a contract with no proof, the whole goal, everything known at that point, and a skeleton to fill in:
+
+```
+    otherwise answer each goal in proofs/, like this:
+      from RattleGenerated.Prelude use ThisTarget
+      mod proofs ⦃this_target : ThisTarget⦄ where
+      from Rattle.referee.crate.needs use parse-returns-clause-refuses-goal
+      pub parse-returns-clause-refuses {𝓁} : parse-returns-clause-refuses-goal {𝓁}
+```
+
+## Why it matters
+
+Each of these took one more run to fix, without opening the documentation. AnTT is new and few examples of it exist, so the error message is where a person or an AI agent learns the language.
+
+## What could be better
+
+- An error inside a proof [doesn't name the lemma](2026-12-22-proof-errors-do-not-name-the-lemma.md).
+- Some are long. A failed `cc` gave a paragraph about how `cc` works before anything about the case at hand.
+
+## To do
+
+Each message can be had from a file of a few lines. They would make a good regression test.

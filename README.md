@@ -22,10 +22,15 @@ All of it is about commit `3237c1496`, the first release.
 | [A proved build doesn't say what it proved](findings/2026-12-22-build-does-not-say-what-was-proved.md) | diagnostics | high | reproduced | Yes |
 | [Compiling one file without Bazel takes a command with 16 arguments](findings/2026-12-22-build-command-without-bazel.md) | ergonomics | high | reproduced | Yes |
 | [There is no prebuilt compiler, so the first hello world takes hours](findings/2026-12-22-no-prebuilt-compiler.md) | install | high | reproduced | Yes |
+| [In a contract's pattern, a name that isn't a constructor in scope matches everything](findings/2026-12-22-name-in-pattern-matches-everything.md) | soundness | high | open question | Yes |
+| ["Works well: most errors say exactly what to write instead"](findings/2026-12-22-errors-say-what-to-write.md) | diagnostics | medium | observed | Partly |
 | ["`f64` has no method `sqrt`" is the error for a float whose type is ambiguous](findings/2026-12-22-misleading-error-on-ambiguous-float.md) | diagnostics | medium | reproduced | Not found |
+| [An error inside a proof gives the file and line, but not the name of the lemma](findings/2026-12-22-proof-errors-do-not-name-the-lemma.md) | diagnostics | medium | observed | Not found |
 | [HashMap's default hasher has a fixed seed, and only the library's README says so](findings/2026-12-22-hashmap-default-hasher.md) | docs | medium | reproduced | Partly |
 | [A clause that follows from another one is proved again at every return](findings/2026-12-22-derived-clause-proved-again-at-each-return.md) | ergonomics | medium | observed | Not found |
+| [A small edit to the program renames the facts that proofs use, and that can look like a caught bug](findings/2026-12-22-edit-renames-facts-in-proofs.md) | ergonomics | medium | observed | Partly |
 | [O3 does not carry a constant argument into a recursive function](findings/2026-12-22-constant-not-propagated-through-recursion.md) | performance | medium | reproduced | Not found |
+| ["Works well: a trial takes seconds, so a proof can grow in small steps"](findings/2026-12-22-small-proof-steps-are-fast.md) | performance | medium | observed | Yes |
 | [Nothing warns you when a verified program runs on a kernel outside the model](findings/2026-12-22-kernel-outside-the-model.md) | soundness | medium | observed | Yes |
 | [Sharing lemmas and naming constructors across crates has rules you find by failing](findings/2026-12-22-lemmas-and-names-across-crates.md) | ergonomics | low | observed | Partly |
 | [The bootstrap needs GNU tools but doesn't check for them, and Ubuntu 26.04 doesn't use GNU's by default](findings/2026-12-22-bootstrap-does-not-check-tools.md) | install | low | open question | Partly |
