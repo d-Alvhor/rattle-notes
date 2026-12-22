@@ -1,0 +1,5 @@
+ 01:28:41 up 30 min,  1 user,  load average: 1.75, 2.59, 2.30
+const rattle res=365596 min=126957 median=128778 n=45
+const rust res=365596 min=114106 median=115902 n=45
+dyn rattle res=365596 min=128971 median=130268 n=45
+dyn rust res=365596 min=147330 median=148906 n=45

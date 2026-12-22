@@ -1,0 +1,5 @@
+bench/build/
+# Working notes that stay on this machine
+borradores/
+CLAUDE.md
+.DS_Store

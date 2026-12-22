@@ -1,0 +1,61 @@
+# Rattle field notes
+
+What we find while building real programs in [Rattle](https://github.com/anthropics/rattle), Anthropic's Rust-like language with proofs down to the x86 bytes: what works, what breaks, and what we would improve. Every finding says how it was checked.
+
+This is independent work, with no connection to Anthropic. Rattle is a research preview that isn't maintained and doesn't accept contributions, so these are notes and not a list of demands. AI agents (Claude Code) do most of the measuring and writing.
+
+All of it is about commit `3237c1496`, the first release.
+
+## What works well
+
+- **Debug builds are fast.** 24 ms for a 291-line file, against 198 ms for rustc. At O3 it is 159 ms against 333 ms. Neither includes proofs.
+- **Rust code mostly just compiles.** The same `bench.rs`, with `Vec`, `HashMap`, sorting and floats, builds with both compilers without a change.
+- **The code is as fast as LLVM's on most of our tests.** See below.
+- **Proofs don't cost run time, and basic ones are free.** The benchmark proves its memory safety with no annotations. That took 14 s with the library already checked. The proved program runs about as fast as the unproved one.
+- **The proofs catch real mistakes.** We planted 16 bugs in a referee for Rubik's cube solutions that has full contracts, and the build refused all 16.
+
+## Findings
+
+<!-- findings -->
+| Finding | Kind | Impact | Status | In Rattle's docs? |
+|---|---|---|---|---|
+| [A proved build doesn't say what it proved](findings/2026-12-22-build-does-not-say-what-was-proved.md) | diagnostics | high | reproduced | Yes |
+| [Compiling one file without Bazel takes a command with 16 arguments](findings/2026-12-22-build-command-without-bazel.md) | ergonomics | high | reproduced | Yes |
+| [There is no prebuilt compiler, so the first hello world takes hours](findings/2026-12-22-no-prebuilt-compiler.md) | install | high | reproduced | Yes |
+| ["`f64` has no method `sqrt`" is the error for a float whose type is ambiguous](findings/2026-12-22-misleading-error-on-ambiguous-float.md) | diagnostics | medium | reproduced | Not found |
+| [HashMap's default hasher has a fixed seed, and only the library's README says so](findings/2026-12-22-hashmap-default-hasher.md) | docs | medium | reproduced | Partly |
+| [A clause that follows from another one is proved again at every return](findings/2026-12-22-derived-clause-proved-again-at-each-return.md) | ergonomics | medium | observed | Not found |
+| [O3 does not carry a constant argument into a recursive function](findings/2026-12-22-constant-not-propagated-through-recursion.md) | performance | medium | reproduced | Not found |
+| [Nothing warns you when a verified program runs on a kernel outside the model](findings/2026-12-22-kernel-outside-the-model.md) | soundness | medium | observed | Yes |
+| [Sharing lemmas and naming constructors across crates has rules you find by failing](findings/2026-12-22-lemmas-and-names-across-crates.md) | ergonomics | low | observed | Partly |
+| [The bootstrap needs GNU tools but doesn't check for them, and Ubuntu 26.04 doesn't use GNU's by default](findings/2026-12-22-bootstrap-does-not-check-tools.md) | install | low | open question | Partly |
+<!-- /findings -->
+
+**Status.** *Reproduced*: the card has steps, and we ran them. *Observed*: it happened while working, and hasn't been isolated. *Open question*: we don't know yet.
+
+## Measurements
+
+Median of 7 runs in milliseconds, on one core of a Ryzen 7 7800X3D under WSL2. Lower is better.
+
+| Test | Rattle O3 | rustc O3 | gcc O3 |
+|---|---|---|---|
+| Sieve of primes up to 50 million | 108 | 107 | **101** |
+| 768×768 matrix product | 58 | 58 | **55** |
+| 30 million Rubik's cube turns | **468** | 561 | 473 |
+| 14 queens (recursion) | 129 | 116 | **110** |
+| Sort 5 million numbers | **83** | 87 | |
+| 10 million `HashMap` updates, `RandomState` in both | **264** | 274 | |
+| `nbody`, 5 million steps | 244 | **236** | 248 |
+| `spectral`, n = 2000 | 169 | 163 | **157** |
+
+Rattle and Rust are within 5% of each other in six of the eight. Differences that small are noise here. The two that differ are the cube, where Rattle is 20% faster, and the queens, where Rust is 11% faster [for a reason that we found](findings/2026-12-22-constant-not-propagated-through-recursion.md).
+
+**Limits.** These are small programs with one thread, on one processor, and other work was running on the machine. Rust has its overflow checks off, as in a normal release build, and Rattle has them on. The programs in this table were compiled without proofs. rustc was 1.100.1 and gcc 15.2.0, all for x86-64-v3.
+
+To repeat them, run `RATTLE_HOME=/path/to/rattle/rattle bench/run.sh > out.txt`, and then `bench/summary.py out.txt`. The raw output is in [`bench/raw`](bench/raw).
+
+Other people have measured it too, with other programs and other results: [iiviie](https://github.com/iiviie/rattle-vs-rust), [ngmisl](https://github.com/ngmisl/rattle-vs-rust) and [Rumen Dimov](https://dev.to/rumendimov/rattle-vs-rust-i-spent-4h-43m-compiling-anthropics-new-ai-programming-language-7fd).
+
+## Adding a finding
+
+Copy [`TEMPLATE.md`](TEMPLATE.md) to `findings/DATE-short-name.md`, and run `tools/index.py`.
