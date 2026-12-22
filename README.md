@@ -22,6 +22,7 @@ All of it is about commit `3237c1496`, the first release.
 | [A proved build doesn't say what it proved](findings/2026-12-22-build-does-not-say-what-was-proved.md) | diagnostics | high | reproduced | Yes |
 | [Compiling one file without Bazel takes a command with 16 arguments](findings/2026-12-22-build-command-without-bazel.md) | ergonomics | high | reproduced | Yes |
 | [There is no official prebuilt compiler, so the first hello world takes hours](findings/2026-12-22-no-prebuilt-compiler.md) | install | high | reproduced | Yes |
+| ["Works well: proved vector code with no `unsafe` is as fast as Rust's intrinsics"](findings/2026-12-22-safe-vectors-match-intrinsics.md) | performance | high | reproduced | Partly |
 | [In a contract's pattern, a name that isn't a constructor can match everything, but the build refuses the usual cases](findings/2026-12-22-name-in-pattern-matches-everything.md) | soundness | high | reproduced | Yes |
 | ["Works well: 16 planted bugs were refused, each at the place that the bug breaks"](findings/2026-12-22-planted-bugs-refused-for-the-right-reason.md) | soundness | high | observed | Yes |
 | ["Works well: we proved that a shortcut gives the same as the simple version, with 609 lines of specs and proofs"](findings/2026-12-22-proved-shortcut-equals-the-simple-version.md) | soundness | high | observed | Partly |
@@ -39,7 +40,7 @@ All of it is about commit `3237c1496`, the first release.
 | [In a loop over f64x4 values, much of the arithmetic is done in 128-bit halves](findings/2026-12-22-four-lane-floats-split-in-halves.md) | performance | medium | observed | Not found |
 | [O3 left four independent random number generators scalar, and rustc put them in one vector](findings/2026-12-22-independent-streams-not-put-in-one-vector.md) | performance | medium | observed | Partly |
 | ["Works well: a trial takes seconds, so a proof can grow in small steps"](findings/2026-12-22-small-proof-steps-are-fast.md) | performance | medium | observed | Yes |
-| [An array longer than 8 bytes that a loop fills by index is written to the stack, though nothing reads it there](findings/2026-12-22-unread-stores-stay-in-loops.md) | performance | medium | observed | Not found |
+| [An array longer than 8 bytes that a loop fills by index is written to the stack, though nothing reads it there](findings/2026-12-22-unread-stores-stay-in-loops.md) | performance | medium | reproduced | Not found |
 | [Nothing warns you when a verified program runs on a kernel outside the model](findings/2026-12-22-kernel-outside-the-model.md) | soundness | medium | observed | Yes |
 | [With `proved = False`, the Bazel build passes without saying that it checked no proof](findings/2026-12-22-proved-false-builds-without-a-note.md) | diagnostics | low | reproduced | Partly |
 | [Sharing lemmas and naming constructors across crates has rules you find by failing](findings/2026-12-22-lemmas-and-names-across-crates.md) | ergonomics | low | observed | Partly |

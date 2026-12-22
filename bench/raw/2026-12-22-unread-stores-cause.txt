@@ -1,0 +1,191 @@
+# Which change to simplify/src/cleanup/forgotten.rt removes the stores that nothing reads. None of these changes is a valid fix: they are only to find the cause.
+# d4: a load at an address with an index no longer counts as reading the whole area (`None => after` in place of `None => 0` for `Inst::Load`, in `before`).
+cambios:
+<             None => 0,
+>             None => after,
+== d4 listo en 17 s
+misma salida que rustc
+== rattle d4
+función                       instr  en bucle  escr.pila  sin leer  y en bucle
+sizes::run4                     126       107          6         0           0
+sizes::run6                      77        53          6         0           0
+sizes::run8                      57        42          4         0           0
+sizes::run10                    104        82          5         0           0
+sizes::run12                    120        98          5         0           0
+sizes::run14                    129        99          7         0           0
+sizes::run16                     98        82          4         0           0
+sizes::run20                    233       204         44        22          22
+sizes::run24                    288       257         56        26          26
+sizes::run28                    308       276         69        31          31
+sizes::run32                    254       209         61        24          24
+función                       instr  en bucle  escr.pila  sin leer  y en bucle
+race::main                     2899      2872        371        88          88
+función                       instr  en bucle  escr.pila  sin leer  y en bucle
+race::main                     2899      2872        371        88          88
+cubos finales distintos: 1
+programa              de uno en uno    tabla  de 4 en 4   (ms, mediana y rango)
+rust-seguro             121.6 [119-125]   0.05     40.4 [39.3-43.1]
+rust-unsafe             110.4 [110-114]   0.04     33.9 [33.3-34.6]
+rattle-rs               164.2 [163-167]   0.15     48.2 [47.5-58.0]
+rattle-d4               164.2 [161-187]   0.15     48.2 [47.1-49.9]
+
+# e1: d4, and 64 parts of the area in place of 4. e2: d4, and 64 passes in place of 8, and a havoc is looked for 64 rows above its store in place of 8. e3: all of them.
+cambios:
+< const MAX_PARTS: u32 = 4;
+> const MAX_PARTS: u32 = 64;
+<             None => 0,
+>             None => after,
+== e1 listo en 17 s
+cambios:
+< const MAX_PASSES: u32 = 8;
+> const MAX_PASSES: u32 = 64;
+< const MAX_ABOVE: usize = 8;
+> const MAX_ABOVE: usize = 64;
+<             None => 0,
+>             None => after,
+== e2 listo en 17 s
+cambios:
+< const MAX_PASSES: u32 = 8;
+> const MAX_PASSES: u32 = 64;
+< const MAX_ABOVE: usize = 8;
+> const MAX_ABOVE: usize = 64;
+< const MAX_PARTS: u32 = 4;
+> const MAX_PARTS: u32 = 64;
+<             None => 0,
+>             None => after,
+== e3 listo en 18 s
+misma salida que rustc
+== rattle e1
+función                       instr  en bucle  escr.pila  sin leer  y en bucle
+sizes::run4                     126       107          6         0           0
+sizes::run6                      77        53          6         0           0
+sizes::run8                      57        42          4         0           0
+sizes::run10                    104        82          5         0           0
+sizes::run12                    120        98          5         0           0
+sizes::run14                    129        99          7         0           0
+sizes::run16                     98        82          4         0           0
+sizes::run20                    233       204         44        22          22
+sizes::run24                    288       257         56        26          26
+sizes::run28                    308       276         69        31          31
+sizes::run32                    254       209         61        24          24
+función                       instr  en bucle  escr.pila  sin leer  y en bucle
+race::main                     2899      2872        371        88          88
+misma salida que rustc
+== rattle e2
+función                       instr  en bucle  escr.pila  sin leer  y en bucle
+sizes::run4                     126       107          6         0           0
+sizes::run6                      77        53          6         0           0
+sizes::run8                      57        42          4         0           0
+sizes::run10                    104        82          5         0           0
+sizes::run12                    120        98          5         0           0
+sizes::run14                    129        99          7         0           0
+sizes::run16                     98        82          4         0           0
+sizes::run20                    233       204         44        22          22
+sizes::run24                    288       257         56        26          26
+sizes::run28                    308       276         69        31          31
+sizes::run32                    254       209         61        24          24
+función                       instr  en bucle  escr.pila  sin leer  y en bucle
+race::main                     2899      2872        371        88          88
+misma salida que rustc
+== rattle e3
+función                       instr  en bucle  escr.pila  sin leer  y en bucle
+sizes::run4                     126       107          6         0           0
+sizes::run6                      77        53          6         0           0
+sizes::run8                      57        42          4         0           0
+sizes::run10                    104        82          5         0           0
+sizes::run12                    120        98          5         0           0
+sizes::run14                    129        99          7         0           0
+sizes::run16                     98        82          4         0           0
+sizes::run20                    233       204         44        22          22
+sizes::run24                    288       257         56        26          26
+sizes::run28                    308       276         69        31          31
+sizes::run32                    254       209         61        24          24
+función                       instr  en bucle  escr.pila  sin leer  y en bucle
+race::main                     2899      2872        371        88          88
+
+# f0: the area is dead where the function returns, and every store to it starts a part, whether or not there is a marker. f1: f0 and d4.
+# race_sep, race_unsafe_sep and race_at_once_sep are race.rs, race_unsafe.rs and race_at_once.rs with #[inline(never)] on play and play_by_words, so that no call is in the same function. rs- is rustc 1.100.1, rt- is Rattle, base is the compiler as it comes.
+== f0 listo en 17 s
+== f1 listo en 18 s
+misma salida que rustc
+== rattle f0
+función                       instr  en bucle  escr.pila  sin leer  y en bucle
+sizes::run4                     126       107          6         0           0
+sizes::run6                      77        53          6         0           0
+sizes::run8                      57        42          4         0           0
+sizes::run10                    120        95         21         2           2
+sizes::run12                    149       117         25         4           4
+sizes::run14                    160       124         32         7           7
+sizes::run16                    140       107         30        16          16
+sizes::run20                    233       204         44        22          22
+sizes::run24                    291       260         57        25          25
+sizes::run28                    308       276         69        31          31
+sizes::run32                    241       210         62        23          23
+misma salida que rustc
+== rattle f1
+función                       instr  en bucle  escr.pila  sin leer  y en bucle
+sizes::run4                     126       107          6         0           0
+sizes::run6                      77        53          6         0           0
+sizes::run8                      57        42          4         0           0
+sizes::run10                    104        82          5         0           0
+sizes::run12                    120        98          5         0           0
+sizes::run14                    129        99          7         0           0
+sizes::run16                     98        82          4         0           0
+sizes::run20                    186       161          8         0           0
+sizes::run24                    220       193          8         0           0
+sizes::run28                    236       196         11         0           0
+sizes::run32                    178       156         17         0           0
+race_sep rustc
+función                       instr  en bucle  escr.pila  sin leer  y en bucle
+_RNvCs8Yra0uCAO3f_8race_sep1    409       270         42         0           0
+_RNvCs8Yra0uCAO3f_8race_sep4    450       250         67        25           0
+race_sep base
+función                       instr  en bucle  escr.pila  sin leer  y en bucle
+race::play                      460       395         69        31          26
+race::play_by_words             883       827        112        57          52
+race_sep f1
+función                       instr  en bucle  escr.pila  sin leer  y en bucle
+race::play                      460       395         69        31          26
+race::play_by_words             883       827        112        57          52
+race_unsafe_sep rustc
+función                       instr  en bucle  escr.pila  sin leer  y en bucle
+_RNvCsiKdXItUcJ1T_15race_uns    228       180         19         0           0
+_RNvCsiKdXItUcJ1T_15race_uns    270       172         48        20           0
+race_unsafe_sep base
+función                       instr  en bucle  escr.pila  sin leer  y en bucle
+race::play                      393       327         63        31          26
+race::play_by_words             751       705        115        57          52
+race_unsafe_sep f1
+función                       instr  en bucle  escr.pila  sin leer  y en bucle
+race::play                      369       312         49        18          13
+race::play_by_words             725       675         87        31          26
+race_at_once_sep rustc
+función                       instr  en bucle  escr.pila  sin leer  y en bucle
+_RNvCskCDdZJZ9Li5_16race_at_    395       227         60         0           0
+_RNvCskCDdZJZ9Li5_16race_at_    427       221         90        25           0
+race_at_once_sep base
+función                       instr  en bucle  escr.pila  sin leer  y en bucle
+race::play                      426       358         36         5           0
+race::play_by_words             806       757         66         5           0
+race_at_once_sep f1
+función                       instr  en bucle  escr.pila  sin leer  y en bucle
+race::play                      426       358         36         5           0
+race::play_by_words             806       757         66         5           0
+cubos finales distintos: 1
+programa              de uno en uno    tabla  de 4 en 4   (ms, mediana y rango)
+rs-race_sep             123.3 [121-139]   0.06     40.6 [40.2-41.7]
+rs-race_unsafe_sep      109.7 [108-114]   0.04     33.8 [33.4-34.5]
+rs-race_at_once_sep     127.3 [126-129]   0.04     39.1 [38.6-42.1]
+rt-race_sep-base        164.5 [163-166]   0.15     45.6 [44.7-47.1]
+rt-race_sep-f1          165.0 [164-171]   0.15     45.7 [44.8-53.5]
+rt-race_unsafe_sep-base    159.4 [155-176]   0.16     45.4 [45.2-46.7]
+rt-race_unsafe_sep-f1    151.5 [149-160]   0.15     43.3 [42.4-47.3]
+rt-race_at_once_sep-base    143.1 [141-153]   0.14     44.1 [42.8-50.5]
+rt-race_at_once_sep-f1    141.7 [141-160]   0.14     43.7 [42.9-49.1]
+Model name:                           AMD Ryzen 7 7800X3D 8-Core Processor
+
+# Instructions in the main loop of play, for one turn: all, and how many of them use vector registers.
+rustc, race_unsafe_sep.rs               172   29
+Rattle, race_unsafe_sep.rs, base        327    0
+Rattle, race_unsafe_sep.rs, f1          312    0
+Rattle, proved, base                    293    0
