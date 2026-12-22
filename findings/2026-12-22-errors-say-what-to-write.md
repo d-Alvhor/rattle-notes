@@ -65,6 +65,20 @@ And for a contract with no proof, the whole goal, everything known at that point
       pub parse-returns-clause-refuses {𝓁} : parse-returns-clause-refuses-goal {𝓁}
 ```
 
+The same happens in a program that calls a function with a `requires`, and that has no `proofs/` folder yet. The program had already checked `if limit > 500 { return … }` before the call. The error lists that fact and the goal, and then gives the one line that was missing:
+
+```
+error: `report` has goals that proofs/ doesn't answer
+    ...
+      if-limit-gt500 : { is : args.limit ≤ 500; }
+    goal judge_files-report-requires, line 102 : ⟦limit ≤ 500⟧ where limit = args.limit
+    ...
+    to have the default tactic try every goal, put this line in proofs/Lib.antt:
+      pub from Rattle.core.specs.Lemmas.Auto use auto as default_tactic
+```
+
+With that line and nothing else, a program of 230 lines that calls four proved functions passed.
+
 ## Why it matters
 
 Each of these took one more run to fix, without opening the documentation. AnTT is new and few examples of it exist, so the error message is where a person or an AI agent learns the language.
