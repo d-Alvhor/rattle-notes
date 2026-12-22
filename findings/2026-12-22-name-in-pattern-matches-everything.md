@@ -1,8 +1,8 @@
 ---
-title: In a contract's pattern, a constant or a misspelled name can match everything, but a missing import is refused
+title: In a contract's pattern, a name that isn't a constructor can match everything, but the build refuses the usual cases
 kind: soundness
 impact: high
-status: observed
+status: reproduced
 upstream: documented
 found: 2026-12-22
 ---
@@ -11,7 +11,7 @@ found: 2026-12-22
 
 According to Rattle's documentation, a name in a pattern that isn't a constructor in scope binds a new variable. A forgotten import, a typo or a constant is enough, so `Some LIMIT` matches any `Some`. The contract then says less than it seems to, and still passes. The [threat model](https://github.com/anthropics/rattle/blob/main/rattle/docs/THREAT_MODEL.md) lists it under "Misleading contracts", and its details page adds that a misspelled constructor after the first case does it too, in a clause or in `specs/`, "and AnTT's warning isn't shown".
 
-We found it in the documentation, and it changed how we write and check specs. Then we tried the commonest case, a constructor that isn't imported, and **the build refuses it**.
+We found it in the documentation, and it changed how we write and check specs. Then we tried the commonest cases in `specs/`, a constructor that isn't imported and a misspelled one, and **the build refuses both**. So at this commit the documentation is more pessimistic than the tool about them.
 
 ## What we tried
 
@@ -24,11 +24,14 @@ Holds Bad n = n ≡ 1
 Holds Worse n = n ≡ 2
 ```
 
-| Left out of the import | `bazel build` |
+| Crate | `bazel build` |
 |---|---|
-| The first one, `Good` | Refused |
-| The middle one, `Bad` | Refused |
-| The last one, `Worse` | Refused, with another message |
+| Everything imported, right code | Passes |
+| Everything imported, code that breaks the spec | Refused at the goal, as it should |
+| Not imported: the first one, `Good` | Refused |
+| Not imported: the middle one, `Bad` | Refused |
+| Not imported: the last one, `Worse` | Refused, with another message |
+| Misspelled: `Holds Bda n` as the last clause, for `Bad` and `Worse` | Refused |
 
 For `Bad`:
 
@@ -52,7 +55,17 @@ error: for the constructor write `Rattle.p3_falta_worse.types.Worse`; for a vari
       `Worse` names no constructor here, so it would be a variable and catch every case that is left; but the type of a case that it catches has a constructor of that name
 ```
 
-Both say what is wrong and what to write. With everything imported and a function that breaks the spec, the build failed at the goal, as it should. The disk of our machine filled up during the run, so the control that should pass never finished. That is why this note says "observed".
+For the misspelled one, which the trial (`.dev`) refuses too:
+
+```
+error: this pattern binds a variable spelled like a constructor: `Bda` is near `Bad`, but matches every `Verdict` here. To match `Bad`, write `Rattle.p3_errata.types.Bad`; for a variable that is not used, write `_`
+ --> p3_errata/specs/Lib.antt:7:7
+  |
+7 | Holds Bda n = n ≡ 1
+  |       ^^^
+```
+
+All of them say what is wrong and what to write.
 
 ## Why it matters
 
@@ -68,11 +81,12 @@ If a clause took cases that aren't its own, the proof might still pass, and a pe
 
 ## What we don't know
 
-- The cases that the documentation lists and we haven't tried: a misspelled constructor that stands for several variants, a constant such as `Some LIMIT`, and any of them in a contract's clause instead of `specs/`.
+- The cases that the documentation lists and we haven't tried: a name that isn't near any constructor's, a constant such as `Some LIMIT`, a literal with a suffix, and any of these mistakes in a contract's clause instead of `specs/`.
 
 ## Suggestion
 
-- If the cases above are still silent, refuse them as the missing import is refused: a capitalized name in a pattern that isn't a constructor in scope is almost surely a mistake.
+- Update the threat model: it says that AnTT's warning about a misspelled constructor "isn't shown", and here it is an error.
+- If the untried cases are still silent, refuse them in the same way.
 
 ## Workaround
 
@@ -88,4 +102,4 @@ check-3 _ _ is = absurd (cc only is)
 
 ## To do
 
-Run the control and the untried cases, and keep what the trial and the build print.
+Try the remaining cases, and keep what the trial and the build print.

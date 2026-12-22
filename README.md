@@ -22,12 +22,13 @@ All of it is about commit `3237c1496`, the first release.
 | [A proved build doesn't say what it proved](findings/2026-12-22-build-does-not-say-what-was-proved.md) | diagnostics | high | reproduced | Yes |
 | [Compiling one file without Bazel takes a command with 16 arguments](findings/2026-12-22-build-command-without-bazel.md) | ergonomics | high | reproduced | Yes |
 | [There is no official prebuilt compiler, so the first hello world takes hours](findings/2026-12-22-no-prebuilt-compiler.md) | install | high | reproduced | Yes |
-| [In a contract's pattern, a constant or a misspelled name can match everything, but a missing import is refused](findings/2026-12-22-name-in-pattern-matches-everything.md) | soundness | high | observed | Yes |
+| [In a contract's pattern, a name that isn't a constructor can match everything, but the build refuses the usual cases](findings/2026-12-22-name-in-pattern-matches-everything.md) | soundness | high | reproduced | Yes |
 | ["Works well: 16 planted bugs were refused, each at the place that the bug breaks"](findings/2026-12-22-planted-bugs-refused-for-the-right-reason.md) | soundness | high | observed | Yes |
 | ["Works well: most errors say exactly what to write instead"](findings/2026-12-22-errors-say-what-to-write.md) | diagnostics | medium | observed | Partly |
 | [A library builds with a false contract, and nothing in the output says that it assumed one](findings/2026-12-22-library-builds-with-a-false-extern-contract.md) | diagnostics | medium | reproduced | Yes |
 | ["`f64` has no method `sqrt`" is the error for a float whose type is ambiguous](findings/2026-12-22-misleading-error-on-ambiguous-float.md) | diagnostics | medium | reproduced | Not found |
 | [An error inside a proof gives the file and line, but not the name of the lemma](findings/2026-12-22-proof-errors-do-not-name-the-lemma.md) | diagnostics | medium | observed | Not found |
+| [A `.rt` file that no `mod` names is left out without a word, while an `.antt` file is refused](findings/2026-12-22-unnamed-rt-file-is-left-out-silently.md) | diagnostics | medium | reproduced | Not found |
 | [HashMap's default hasher has a fixed seed, and only the library's README says so](findings/2026-12-22-hashmap-default-hasher.md) | docs | medium | reproduced | Partly |
 | ["Works well: with the loop invariants given, the default tactic proved 8 of 12 functions alone"](findings/2026-12-22-default-tactic-proves-most-goals.md) | ergonomics | medium | observed | Partly |
 | [A clause that follows from another one is proved again at every return](findings/2026-12-22-derived-clause-proved-again-at-each-return.md) | ergonomics | medium | observed | Not found |
