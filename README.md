@@ -64,3 +64,7 @@ Other people have measured it too, with other programs and other results: [iivii
 ## Adding a finding
 
 Copy [`TEMPLATE.md`](TEMPLATE.md) to `findings/DATE-short-name.md`, and run `tools/index.py`.
+
+## License
+
+Copyright 2026 d-Alvhor. Notes and code are under the [Apache License 2.0](LICENSE), the same as Rattle.
