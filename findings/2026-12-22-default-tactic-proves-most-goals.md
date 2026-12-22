@@ -27,6 +27,8 @@ pub ruleset default_tactic = (auto, append-nil, centers-list, front-rest, get-at
 
 `append-nil` is the library's. The other four are ours, and between them take about 20 lines. For example, `front-rest` says that a list with a first element `x` is `x ∷ drop 1 l`.
 
+**A second crate, a parser of a file with a header and lines of 54 bytes.** It also has 12 functions, all `#[total]`. With the invariants given, `auto` alone proved six. The library's `with_elements`, which its comments offer "for code whose spec reads a list by `get_or`", proved two more: the ones that read fixed positions such as `text[54]`. So eight of 12 again, this time with no lemmas of ours in the tactic. The other four needed answers written by hand: three with lemmas of ours, and one with the library's, for a loop that fills an array.
+
 ## Why it matters
 
 The person decides what each loop keeps true, and little else. The contracts, the program and the invariants are what took thought.
@@ -39,4 +41,4 @@ The person decides what each loop keeps true, and little else. The contracts, th
 
 ## Limits
 
-One small crate about lists and small numbers. We didn't try it without our four lemmas once the invariants were in place, so we can't say which of them were needed.
+Two small crates about lists and small numbers. In the first, we didn't try it without our four lemmas once the invariants were in place, so we can't say which of them were needed.

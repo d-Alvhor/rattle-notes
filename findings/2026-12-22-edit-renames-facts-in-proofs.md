@@ -40,6 +40,14 @@ The same bug without a new branch, `9 <= x && x <= 126`, fails for the real reas
 error: expected type `33 ≤ known.in-Some.field-0.now`, but this has type `9 ≤ known.in-Some.field-0.now`
 ```
 
+**A second case, where only a number changed.** The name of a fact also holds the constant that it compares with. In another crate we changed `if rest.len() > 0` to `if rest.len() > 55`, a bug, and got this:
+
+```
+error: record `Rattle.batch.crate.needs.read_states-known-12` has no field `if-len-gt0` (did you mean `if-len-gt55`?)
+```
+
+The branch and the shape of the code were the same. Planted in another way, by returning `Some(states)` in that branch, the bug fails for the real reason: `returns-then-len-gt0`, the goal of that exit.
+
 ## Why it matters
 
 - **Upkeep.** An edit that keeps the meaning can break proofs. Rattle's skill for AI agents says it ("Names come from the code's shape", "Edits rename goals, so prove once the design holds still"). We didn't find it in the guide or the reference.
