@@ -35,6 +35,18 @@ A tuple that doesn't fit, with both sizes and the type:
 error: this tuple has 8 components but its type has 4 (if a component of the type is itself a product, it is written as a tuple inside the tuple: `(a , (b , c))`)
 ```
 
+A variable whose name is taken. The name `no` for a proof that something is false is a constructor of the library:
+
+```
+error: write a tuple or a record's pattern, a variable or `_` here; `no` is a constructor, so a variable wants another name
+```
+
+A definition that has to be unfolded by name. AnTT tries its own advice before giving it:
+
+```
+error: write the line `unfolding native.List.replicate` under the signature, as its one such line: a trial run with it got past this refusal
+```
+
 A proof file that no `mod` line names. Nothing would compile it, so a false lemma in it could look proved. The build refuses the crate instead, for files in `specs/`, `proofs/` and `lemmas/` alike:
 
 ```
