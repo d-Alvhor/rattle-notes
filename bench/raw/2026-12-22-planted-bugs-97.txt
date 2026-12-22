@@ -1,0 +1,122 @@
+97 planted bugs in five crates, 2026-12-22. Rattle commit 3237c149. The program isn't public yet.
+
+One line for each bug: the crate, the name of the bug, and "detectado": refused at the place that we had
+named. The run stops with an error if a bug builds, if it is refused anywhere else, or if a harmless twin
+doesn't build. The names are in Spanish.
+
+answers: corta-al-principio: detectado
+answers: movimiento-cortado-en-el-byte-1500: detectado
+answers: lineas-largas-valen: detectado
+answers: limite-de-1499-bytes: detectado
+answers: vale-sin-salto-de-linea: detectado
+answers: primera-linea-con-limite-cero: detectado
+answers: no-salta-el-salto-de-linea: detectado
+answers: todos-con-la-primera-linea: detectado
+answers: limite-de-1499-bytes-y-en-specs: detectado
+answers: sin-salto-siempre-en-su-final-y-en-specs: detectado
+answers: archivo-vacio-rechazado-y-en-specs: detectado
+answers: lineas-largas-valen-tambien-en-sus-motivos: detectado
+answers: definicion-larga-con-el-limite-justo: detectado
+answers: linea-de-1501-bytes-en-todo: detectado
+answers: promesas-solo-hasta-499-movimientos: detectado
+answers: promesas-de-499-con-lemas-de-500: detectado
+answers: linea-larga-sin-su-ultimo-byte-y-en-specs: detectado
+answers: linea-larga-siempre-en-el-1500-y-en-specs: detectado
+batch: cabecera-un-byte-mas-corta: detectado
+batch: id-con-guion-bajo: detectado
+batch: id-de-65-bytes: detectado
+batch: id-de-65-bytes-y-en-specs: detectado
+batch: numero-que-empieza-por-cero: detectado
+batch: numero-que-empieza-por-cero-y-en-specs: detectado
+batch: un-cubo-de-mas: detectado
+batch: pegatina-b-no-vale: detectado
+batch: sin-centro-b: detectado
+batch: sin-centro-b-y-en-specs: detectado
+batch: estado-al-reves: detectado
+batch: estado-que-acaba-en-espacio: detectado
+batch: sobra-texto-al-final: detectado
+batch: sobra-texto-al-final-y-en-specs: detectado
+batch: lee-un-archivo-vacio: detectado
+batch: definicion-con-id-de-65-bytes: detectado
+batch: definicion-sin-centro-b: detectado
+batch: id-con-guion-bajo-y-en-specs: detectado
+batch: cien-mil-y-un-cubos-y-en-specs: detectado
+batch: sin-centro-u-en-todo: detectado
+pieces: giro-de-la-esquina-cambiado: detectado
+pieces: arista-volteada-como-buena: detectado
+pieces: esquina-leida-al-reves: detectado
+pieces: pieza-repetida-vale: detectado
+pieces: paridad-de-la-ultima-pieza: detectado
+pieces: volteo-de-la-ultima-arista: detectado
+pieces: giro-modulo-dos: detectado
+pieces: giro-modulo-dos-y-en-specs: detectado
+pieces: sin-mirar-la-paridad: detectado
+pieces: sin-mirar-la-paridad-y-en-specs: detectado
+pieces: sin-mirar-las-repetidas: detectado
+pieces: sin-mirar-las-repetidas-y-en-specs: detectado
+pieces: centro-b-sin-mirar: detectado
+pieces: centro-b-sin-mirar-y-en-specs: detectado
+pieces: sin-mirar-los-centros-y-en-specs: detectado
+referee: tabla-de-u2: detectado
+referee: media-vuelta-por-la-contraria: detectado
+referee: giro-con-la-tabla-al-reves: detectado
+referee: giros-sobre-el-primer-estado: detectado
+referee: b-leida-como-d: detectado
+referee: tres-por-dos: detectado
+referee: letra-de-mas-en-otro-sitio: detectado
+referee: dos-espacios-valen: detectado
+referee: movimiento-desconocido-en-otro-sitio: detectado
+referee: movimiento-desconocido-en-otro-sitio-y-en-specs: detectado
+referee: tabulador-como-letra: detectado
+referee: tabulador-como-letra-y-en-specs: detectado
+referee: espacio-final-un-byte-despues: detectado
+referee: lee-una-linea-vacia: detectado
+referee: no-compara-las-pegatinas: detectado
+referee: limite-por-uno: detectado
+referee: sin-limite: detectado
+referee: limite-cero: detectado
+referee: contrato-con-un-movimiento-de-mas: detectado
+referee: centro-que-no-lo-es: detectado
+referee: b-escrita-m-y-en-specs: detectado
+referee: u-y-d-cambiadas-y-en-specs: detectado
+referee: media-vuelta-escrita-3-y-en-specs: detectado
+referee: giros-al-reves-y-en-specs: detectado
+referee: tabulador-visible-en-todo: detectado
+report: vale-con-lineas-de-mas: detectado
+report: vale-con-cubos-sin-resolver: detectado
+report: primer-fallo-es-el-ultimo: detectado
+report: la-linea-de-mas-va-antes: detectado
+report: linea-de-mas-en-la-cero: detectado
+report: falta-linea-es-formato: detectado
+report: maximo-cuenta-los-fallados: detectado
+report: total-solo-el-ultimo: detectado
+report: cuenta-todos-como-resueltos: detectado
+report: lote-imposible-se-juzga: detectado
+report: lote-ilegible-es-lote-vacio: detectado
+report: cubo-imposible-vale: detectado
+report: lote-malo-vale: detectado
+report: sin-limite-en-los-estados: detectado
+report: sin-limite-en-los-archivos: detectado
+report: movimiento-desconocido-es-formato: detectado
+report: demasiado-larga-es-no-resuelve: detectado
+report: informe-sin-entradas: detectado
+report: total-a-cero: detectado
+
+Errores plantados: 97 detectados en 355 s.
+Errores plantados que se detectan: 97.
+También se han compilado sus gemelos inofensivos.
+
+The last 11 changes, each one made in the code and in all of the definitions at once. "Without": the same
+change before we added the worked examples, with the lemmas adjusted where they name the number.
+
+promises for 499 moves, lemmas for 500        without: builds    with: refused at an example
+long line judged without its last byte        without: builds    with: refused at an example
+long line always refused at byte 1500         without: refused by a handwritten proof
+`B` written `M`                               without: builds    with: refused at an example
+`U` and `D` swapped                           without: builds    with: refused at an example
+half turn written `3`                         without: builds    with: refused at an example
+every turn reversed                           without: builds    with: refused at an example
+tab counted as a visible byte                 without: refused by a lemma
+`_` in an id, in place of `-`                 without: builds    with: refused at an example
+100,001 cubes allowed                         without: builds    with: refused at an example
+the centre of `U` not checked                 without: builds    with: refused at an example
