@@ -32,7 +32,10 @@ All of it is about commit `3237c1496`, the first release.
 | ["Works well: with the loop invariants given, the default tactic proved 8 of 12 functions alone"](findings/2026-12-22-default-tactic-proves-most-goals.md) | ergonomics | medium | observed | Partly |
 | [A clause that follows from another one is proved again at every return](findings/2026-12-22-derived-clause-proved-again-at-each-return.md) | ergonomics | medium | observed | Not found |
 | [A small edit to the program renames the facts that proofs use, and that can look like a caught bug](findings/2026-12-22-edit-renames-facts-in-proofs.md) | ergonomics | medium | observed | Partly |
+| [O3 can use a profile of your program, but there is no tool to make one](findings/2026-12-22-no-tool-to-make-a-profile.md) | missing | medium | observed | Yes |
 | [O3 does not carry a constant argument into a recursive function](findings/2026-12-22-constant-not-propagated-through-recursion.md) | performance | medium | reproduced | Not found |
+| [In a loop over f64x4 values, much of the arithmetic is done in 128-bit halves](findings/2026-12-22-four-lane-floats-split-in-halves.md) | performance | medium | observed | Not found |
+| [O3 left four independent random number generators scalar, and rustc put them in one vector](findings/2026-12-22-independent-streams-not-put-in-one-vector.md) | performance | medium | observed | Partly |
 | ["Works well: a trial takes seconds, so a proof can grow in small steps"](findings/2026-12-22-small-proof-steps-are-fast.md) | performance | medium | observed | Yes |
 | [Nothing warns you when a verified program runs on a kernel outside the model](findings/2026-12-22-kernel-outside-the-model.md) | soundness | medium | observed | Yes |
 | [With `proved = False`, the Bazel build passes without saying that it checked no proof](findings/2026-12-22-proved-false-builds-without-a-note.md) | diagnostics | low | reproduced | Partly |
@@ -62,6 +65,31 @@ On average (geometric mean), Rattle takes 0.99 of Rust's time over the eight tes
 **Limits.** These are small programs with one thread, on one processor, and other work was running on the machine. Rust has its overflow checks off, as in a normal release build, and Rattle has them on. The programs in this table were compiled without proofs. rustc was 1.100.1 and gcc 15.2.0, all for x86-64-v3.
 
 To repeat them, run `RATTLE_HOME=/path/to/rattle/rattle bench/run.sh > out.txt`, and then `bench/summary.py out.txt`. The raw output is in [`bench/raw`](bench/raw).
+
+### The same results with better mathematics
+
+[`bench/math.rs`](bench/math.rs) computes the same eight answers with better algorithms and explicit vectors. Fastest of 7 runs, in milliseconds:
+
+| Test | Idea | Rattle, before | Rattle, after | Rust, after |
+|---|---|---|---|---|
+| Sieve | Only odd numbers, a repeating pattern for the multiples of 3 to 13, and blocks that fit in the first-level cache | 115 | 8.4 | 8.4 |
+| Matrix product | Every number is an integer below 2^53, where floats are exact, so the sums can go in any order | 57 | 25 | 25 |
+| Cube turns | Turns form a group. So four turns are applied as one, and four parts of the sequence go side by side | 478 | 22 | 24 |
+| 14 queens | The board's 8 symmetries: find one solution of each family, and count how many it stands for | 128 | 31 | 32 |
+| Sort | Counting digits instead of comparing. It gained nothing | 82 | 83 | 79 |
+| Map updates | The keys are below a million, so an array is enough. This no longer tests a `HashMap` | 302 | 11.5 | 11.8 |
+| `nbody` | The ten distances of a step don't depend on each other, so their roots go side by side | 266 | 152 | 126 |
+| `spectral` | Each matrix element serves for two products, so there are half as many divisions | 165 | 37 | 38 |
+
+On average the programs became 5.2 times as fast in Rattle and 5.4 times in Rust. Without the map, which now tests something else, it is 4.2 and 4.3 times.
+
+**So better mathematics makes the programs much faster, but it doesn't make Rattle faster than Rust.** The mean ratio was 1.01, 0.99 and 1.01 in three runs, which is still a tie. The one clear loss is `nbody`, where Rattle takes about 1.2 times as long, and [splits much of the vector arithmetic in halves](findings/2026-12-22-four-lane-floats-split-in-halves.md). In the cube, Rattle was 1.5 times as slow until we [put four generators in one vector by hand](findings/2026-12-22-independent-streams-not-put-in-one-vector.md).
+
+Rattle builds this code, with its explicit vectors, without a nightly compiler. For Rust it takes a nightly, and one intrinsic in `unsafe` for the byte shuffle. The code also passed Rattle's proofs of memory safety with no annotations, in 23 s with the library already checked. That was just before we moved two expressions into the helper `pick`, and we haven't repeated it since.
+
+Other work was running on the machine, with a load of 4 to 8. To repeat it, use [`bench/math.sh`](bench/math.sh) in the same way as `run.sh`.
+
+### Other people's measurements
 
 Other people have measured it too, with other programs and other results. [iiviie](https://github.com/iiviie/rattle-vs-rust) gets 0.79 of Rust's time over 21 programs, and 0.95 over the 13 that mostly compute. In [CS21B043](https://github.com/CS21B043/rattle-bench)'s eight comparisons, Rattle takes from 1.01 to 8.4 times as long, and overflow checks explain the worst one. See also [weklund](https://github.com/weklund/rattle-bench), [ngmisl](https://github.com/ngmisl/rattle-vs-rust) and [Rumen Dimov](https://dev.to/rumendimov/rattle-vs-rust-i-spent-4h-43m-compiling-anthropics-new-ai-programming-language-7fd).
 
