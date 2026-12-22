@@ -35,6 +35,14 @@ A tuple that doesn't fit, with both sizes and the type:
 error: this tuple has 8 components but its type has 4 (if a component of the type is itself a product, it is written as a tuple inside the tuple: `(a , (b , c))`)
 ```
 
+A proof file that no `mod` line names. Nothing would compile it, so a false lemma in it could look proved. The build refuses the crate instead, for files in `specs/`, `proofs/` and `lemmas/` alike:
+
+```
+error: module `Rattle.p2_proofs.crate.proofs.Suelto` could not be loaded: no `mod` line names this file, so it is no module: add `mod Suelto` (or `pub mod Suelto`) to the header of module `Rattle.p2_proofs.crate.proofs`
+```
+
+A file that a `mod` names is checked even if nobody imports it: an error in such a file failed the build in all three folders.
+
 And for a contract with no proof, the whole goal, everything known at that point, and a skeleton to fill in:
 
 ```

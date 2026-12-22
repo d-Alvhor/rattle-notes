@@ -22,7 +22,7 @@ All of it is about commit `3237c1496`, the first release.
 | [A proved build doesn't say what it proved](findings/2026-12-22-build-does-not-say-what-was-proved.md) | diagnostics | high | reproduced | Yes |
 | [Compiling one file without Bazel takes a command with 16 arguments](findings/2026-12-22-build-command-without-bazel.md) | ergonomics | high | reproduced | Yes |
 | [There is no official prebuilt compiler, so the first hello world takes hours](findings/2026-12-22-no-prebuilt-compiler.md) | install | high | reproduced | Yes |
-| [In a contract's pattern, a name that isn't a constructor in scope matches everything](findings/2026-12-22-name-in-pattern-matches-everything.md) | soundness | high | open question | Yes |
+| [In a contract's pattern, a constant or a misspelled name can match everything, but a missing import is refused](findings/2026-12-22-name-in-pattern-matches-everything.md) | soundness | high | observed | Yes |
 | ["Works well: 16 planted bugs were refused, each at the place that the bug breaks"](findings/2026-12-22-planted-bugs-refused-for-the-right-reason.md) | soundness | high | observed | Yes |
 | ["Works well: most errors say exactly what to write instead"](findings/2026-12-22-errors-say-what-to-write.md) | diagnostics | medium | observed | Partly |
 | [A library builds with a false contract, and nothing in the output says that it assumed one](findings/2026-12-22-library-builds-with-a-false-extern-contract.md) | diagnostics | medium | reproduced | Yes |
